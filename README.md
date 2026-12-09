@@ -20,7 +20,8 @@ Read-only. Early development. A personal project, not affiliated with UZH or fre
 
 ## What it does
 
-`list_courses`, `course_tree`, `read_node`, `list_folder`, `download_file`, `whats_new`,
+`list_courses`, `course_tree`, `read_node`, `list_folder`, `read_file` (the text of PDFs,
+slides, Word files and notebooks, in parts), `download_file`, `whats_new`,
 `forum_threads`, `read_thread`, `deadlines` (upcoming task and test deadlines across your
 courses), `grades` (results and feedback) and `session_status`, plus `search` and `fetch`, the
 pair ChatGPT's deep research uses. When the session runs out, every tool says to run

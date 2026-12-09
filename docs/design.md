@@ -101,6 +101,15 @@ iCal calendar feed (`/ical/...`) work without a session, so news and calendar ke
 after the session expires. Their URLs contain a secret token and are stored like the
 session.
 
+**File text in memory.** `read_file` downloads a file into memory, pulls the text out and
+drops the file. PDFs go through `pypdf` (pure Python, no system libraries); `.pptx` and
+`.docx` are zip files whose text runs are read directly, so there is no Office library and no
+XML parser for a hostile file to attack. Jupyter notebooks come back as Markdown and code
+cells without outputs. A survey of one student's 130 course files (December 2026) found
+about half PDFs and a fifth notebooks, which set the formats. Long files come back in parts of
+about 5,000 tokens, and the text of the last few files stays in memory for 10 minutes so
+reading part 2 doesn't download again. Scanned PDFs and old `.ppt`/`.doc` files are not read.
+
 **Read-only.** Version 1 has no tools that change anything on OLAT. If write tools (forum
 posts, uploads) are ever added they will be opt-in and confirmed per action. Reading is not
 perfectly invisible to OLAT, though: opening a course node can count as a visit in
