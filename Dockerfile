@@ -5,9 +5,9 @@ FROM ghcr.io/astral-sh/uv:0.13-python${PYTHON_VERSION}-trixie-slim AS build
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 WORKDIR /app
 COPY pyproject.toml uv.lock README.md LICENSE ./
-RUN uv sync --locked --no-dev --no-install-project
+RUN uv sync --locked --no-dev --extra cloud --no-install-project
 COPY src ./src
-RUN uv sync --locked --no-dev --no-editable
+RUN uv sync --locked --no-dev --extra cloud --no-editable
 
 FROM python:${PYTHON_VERSION}-slim-trixie
 RUN useradd --system --uid 10001 app
