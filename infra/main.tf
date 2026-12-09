@@ -1,10 +1,14 @@
+# Reading the project needs the Cloud Resource Manager API, and enabling the
+# services below needs Service Usage, before this config can manage either. The
+# setup wizard turns on cloudresourcemanager, serviceusage and storage (for the
+# state bucket) with gcloud before the first apply.
 data "google_project" "this" {}
 
 locals {
   name = "olat-mcp"
 
   # Cloud Run URLs are deterministic, so the service can know its own URL
-  # before it exists, and the OAuth app can be registered before the first apply.
+  # before it exists.
   base_url = "https://${local.name}-${data.google_project.this.number}.${var.region}.run.app"
 
   services = [

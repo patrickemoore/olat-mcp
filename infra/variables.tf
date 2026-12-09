@@ -8,29 +8,6 @@ variable "billing_account" {
   type        = string
 }
 
-variable "github_login" {
-  description = "The one GitHub login allowed to use this instance."
-  type        = string
-}
-
-variable "github_client_id" {
-  description = "Client ID of your GitHub OAuth app."
-  type        = string
-}
-
-variable "github_client_secret" {
-  description = "Client secret of your GitHub OAuth app. Ephemeral: written to Secret Manager, never to state."
-  type        = string
-  sensitive   = true
-  ephemeral   = true
-}
-
-variable "github_client_secret_version" {
-  description = "Bump this when you rotate github_client_secret, so the new value is written."
-  type        = number
-  default     = 1
-}
-
 variable "region" {
   description = "Region for Cloud Run, Firestore and Cloud Scheduler. Zurich by default."
   type        = string
@@ -38,9 +15,11 @@ variable "region" {
 }
 
 variable "image" {
-  description = "Container image on ghcr.io, pulled through an Artifact Registry remote repository. Pin a version tag."
+  description = "Container image on ghcr.io, pulled through an Artifact Registry remote repository."
   type        = string
-  default     = "patrickemoore/olat-mcp:latest"
+  # Every push to main publishes :main; :latest only exists after a v* tag.
+  # Switch this to a version tag at the first release.
+  default = "patrickemoore/olat-mcp:main"
 }
 
 variable "budget_amount" {
