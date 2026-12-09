@@ -9,8 +9,8 @@ from __future__ import annotations
 import time
 from typing import TYPE_CHECKING
 
-from olat_mcp.cli.setup import billing, deploy, finish, gcloud, infra, state, tofu
-from olat_mcp.cli.setup.runner import SubprocessRunner
+from olat_mcp.cli.setup import billing, deploy, finish, gcloud, image, infra, state, tofu
+from olat_mcp.cli.setup.runner import SubprocessRunner, say
 
 if TYPE_CHECKING:
     import argparse
@@ -39,6 +39,15 @@ def setup(args: argparse.Namespace, runner: Runner | None = None) -> int:
     bucket = gcloud.ensure_bucket(runner, project)
     binary = tofu.find(runner, state.cache_dir())
     folder = infra.prepare(args.infra, state.cache_dir(), bucket)
-    target = deploy.Target(project, account, args.region)
+    target = deploy.Target(project, account, args.region, newest_image())
     finish.show(deploy.deploy(runner, binary, folder, target), time.monotonic() - start)
     return 0
+
+
+def newest_image() -> str | None:
+    """The newest image by digest, or ``None`` to deploy the configured tag."""
+    try:
+        return image.latest()
+    except (OSError, KeyError, ValueError):
+        say("Could not look up the newest image on ghcr.io; deploying the default tag.")
+        return None

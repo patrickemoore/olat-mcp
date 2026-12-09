@@ -9,7 +9,7 @@ from setup_fakes import FakeRunner
 
 from olat_mcp import __main__ as cli
 from olat_mcp.cli import setup
-from olat_mcp.cli.setup import state
+from olat_mcp.cli.setup import image, state
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -22,6 +22,7 @@ RAW = json.dumps({**OUTPUTS, "claude_connector_link": {"value": "LINK"}})
 def infra(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    monkeypatch.setattr(image, "latest", lambda: "img@sha256:1")
     folder = tmp_path / "infra"
     folder.mkdir()
     (folder / "main.tf").touch()
@@ -56,6 +57,7 @@ def test_rerun_keeps_project_and_billing(infra: Path) -> None:
     assert setup.setup(args(infra), fake) == 0
     assert not any("create" in call or "link" in call for call in fake.calls)
     assert any("project_id=olat-mcp-old123 -var billing_account=A9" in c for c in fake.calls)
+    assert any(c.endswith("-var image=img@sha256:1") for c in fake.calls)
 
 
 def test_cli_reaches_setup(monkeypatch: pytest.MonkeyPatch) -> None:

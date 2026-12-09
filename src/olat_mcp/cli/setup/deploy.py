@@ -25,6 +25,7 @@ class Target(NamedTuple):
     project: str
     billing_account: str
     region: str | None = None
+    image: str | None = None
 
 
 def apply_args(tofu: str, folder: Path, target: Target) -> list[str]:
@@ -34,6 +35,8 @@ def apply_args(tofu: str, folder: Path, target: Target) -> list[str]:
     args += ["-var", f"billing_account={target.billing_account}"]
     if target.region:
         args += ["-var", f"region={target.region}"]
+    if target.image:
+        args += ["-var", f"image={target.image}"]
     return args
 
 
