@@ -52,7 +52,7 @@ def test_scanned_pdf_has_a_note() -> None:
 @pytest.mark.parametrize(
     ("name", "data", "error"),
     [
-        ("a.zip", b"", r"can't read text from \.zip; supported: \.csv"),
+        ("a.zip", b"", r"can't read text from \.zip; supported: \.bib"),
         ("Makefile", b"", "files without an extension"),
         ("a.pdf", b"not a pdf", "not a readable PDF"),
         ("a.pptx", b"not a zip", "not a readable Office file"),
