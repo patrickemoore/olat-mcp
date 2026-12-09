@@ -31,3 +31,8 @@ def test_which_and_say(capsys: pytest.CaptureFixture[str]) -> None:
     assert SubprocessRunner().which("olat-no-such-program") is None
     say("hello")
     assert capsys.readouterr().err == "hello\n"
+
+
+def test_resolves_programs_on_path_like_gcloud_cmd(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("shutil.which", lambda name: sys.executable if name == "gcloud" else None)
+    assert SubprocessRunner().run(["gcloud", "-c", "print('resolved')"]) == "resolved"

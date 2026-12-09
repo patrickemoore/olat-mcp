@@ -36,9 +36,11 @@ class SubprocessRunner:
     ) -> str:
         """Run ``args``; raise :class:`SetupError` if it fails."""
         full_env = {**os.environ, **env} if env else None
+        # On Windows gcloud is gcloud.cmd, which only a PATHEXT-aware lookup finds.
+        command = [shutil.which(args[0]) or args[0], *args[1:]]
         try:
             done = subprocess.run(  # noqa: S603 - the arguments come from this package
-                list(args), env=full_env, capture_output=capture, text=True, check=False
+                command, env=full_env, capture_output=capture, text=True, check=False
             )
         except OSError as exc:
             msg = f"could not run {args[0]}: {exc}"
