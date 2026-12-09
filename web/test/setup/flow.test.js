@@ -1,72 +1,51 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { setUp } from "../../setup/js/flow.js";
-import { FakeWeb } from "./fake_google.js";
+import { checkCode, connectExtension, NOT_INSTALLED, ownerCodeFor } from "../../setup/js/flow.js";
+import { WRONG_CODE } from "../../setup/js/worker.js";
+import { FakeWorker } from "./fake_worker.js";
 
-const CRM = "https://cloudresourcemanager.googleapis.com";
-const BUILDS = "https://cloudbuild.googleapis.com/v1/projects/olat-mcp-new/builds";
-const DONE = { name: "operations/x", done: true, response: {} };
+const ORIGIN = "https://olat-mcp.student.workers.dev";
+const CODE = "a-generated-owner-code-1234";
+const WORKER = { origin: ORIGIN, code: CODE };
 
-/** Every Google and GitHub answer for a first-time setup that ends with ``status``. */
-function firstTime(status = "SUCCESS") {
-  return new FakeWeb({
-    "GET https://api.github.com/": { body: { tag_name: "v0.2.0" } },
-    [`GET ${CRM}/v3/projects:search`]: { body: {} },
-    [`POST ${CRM}/v3/projects`]: { body: { name: "operations/x" } },
-    [`GET ${CRM}/v3/operations`]: { body: DONE },
-    "GET https://cloudbilling.googleapis.com/v1/projects/": { body: {} },
-    "GET https://cloudbilling.googleapis.com/v1/billingAccounts": {
-      body: { billingAccounts: [{ name: "billingAccounts/AAA", displayName: "Mine" }] },
-    },
-    "PUT https://cloudbilling.googleapis.com/v1/projects/": { body: {} },
-    "POST https://serviceusage.googleapis.com/": { body: DONE },
-    "GET https://storage.googleapis.com/": { status: 404, body: {} },
-    "POST https://storage.googleapis.com/": { body: {} },
-    "POST https://iam.googleapis.com/": { body: {} },
-    [`POST ${CRM}/v1/projects/`]: { body: {} },
-    [`POST ${BUILDS}`]: { body: { metadata: { build: { id: "b", status: "QUEUED" } } } },
-    [`GET ${BUILDS}/b`]: { body: { id: "b", status } },
-    "GET https://secretmanager.googleapis.com/": { body: { payload: { data: btoa("owner") } } },
-  });
-}
-
-/** @param {string[]} log */
-function ui(log) {
-  return {
-    /** @param {string} step @param {string} state @param {string} [detail] */
-    step: (step, state, detail = "") => log.push(`${step}:${state}${detail ? `:${detail}` : ""}`),
-    chooseAccount: async () => assert.fail("one account needs no choice"),
-    needBillingAccount: async () => assert.fail("has an account"),
-    buildLogs: (/** @type {string} */ url) => log.push(`logs:${url}`),
-  };
-}
-
-test("a first-time setup creates everything and returns the instance", async () => {
-  const web = firstTime();
-  const created = { projectId: "olat-mcp-new", name: "projects/42" };
-  web.routes[`GET ${CRM}/v3/operations`] = { body: { ...DONE, response: created } };
-  /** @type {string[]} */
-  const log = [];
-  const instance = await setUp(web.google(), ui(log));
-  assert.deepEqual(instance, {
-    instance: "https://olat-mcp-42.europe-west6.run.app",
-    code: "owner",
-    projectId: "olat-mcp-new",
-    version: "0.2.0",
-  });
-  assert.ok(log.includes("release:done:v0.2.0"));
-  assert.ok(log.includes("billing:done:AAA"));
-  assert.ok(log.includes("logs:"));
-  const env = web.called("POST", BUILDS)[0]?.body.steps[0].env;
-  assert.ok(env.includes("BILLING=AAA") && env.includes("VERSION=0.2.0"));
+test("this tab's code for the same Worker is reused without a claim", async () => {
+  const worker = new FakeWorker({});
+  assert.equal(await ownerCodeFor(ORIGIN, WORKER, worker.fetch), CODE);
+  assert.deepEqual(worker.calls, []);
 });
 
-test("a failed deploy says so", async () => {
-  const web = firstTime("FAILURE");
-  web.routes[`GET ${CRM}/v3/projects:search`] = {
-    body: { projects: [{ projectId: "olat-mcp-new", name: "projects/42" }] },
+test("another Worker is claimed", async () => {
+  const worker = new FakeWorker({
+    [`POST ${ORIGIN}/claim`]: { status: 201, body: { owner_code: CODE } },
+  });
+  const other = { origin: "https://old.example.ch", code: "old" };
+  assert.equal(await ownerCodeFor(ORIGIN, other, worker.fetch), CODE);
+  assert.equal(await ownerCodeFor(ORIGIN, undefined, worker.fetch), CODE);
+});
+
+test("a pasted code is trimmed and checked with the Worker", async () => {
+  const good = new FakeWorker({ [`POST ${ORIGIN}/pair`]: { body: { url: "u" } } });
+  assert.equal(await checkCode(ORIGIN, ` ${CODE}\n`, good.fetch), CODE);
+  assert.equal(good.calls[0]?.headers.Authorization, `Bearer ${CODE}`);
+  const bad = new FakeWorker({ [`POST ${ORIGIN}/pair`]: { status: 401 } });
+  await assert.rejects(checkCode(ORIGIN, "guess", bad.fetch), { message: WRONG_CODE });
+});
+
+test("the extension's answer is shown, or how to install it", async () => {
+  /** @type {any[]} */
+  const sent = [];
+  const channel = {
+    /** @param {string} _id @param {any} message */
+    async sendMessage(_id, message) {
+      sent.push(message);
+      return { installed: true, connected: true, message: "Connected." };
+    },
   };
-  await assert.rejects(setUp(web.google(), ui([])), /ended with FAILURE/);
-  assert.equal(web.called("POST", `${CRM}/v3/projects`).length, 0);
+  assert.equal(await connectExtension(WORKER, channel, ["dev"]), "Connected.");
+  assert.deepEqual(sent, [{ type: "pair", instance: ORIGIN, code: CODE }]);
+  const silent = { sendMessage: async () => ({ installed: true }) };
+  assert.match(await connectExtension(WORKER, silent, ["dev"]), /connected to your Worker/);
+  assert.equal(await connectExtension(WORKER, undefined, ["dev"]), NOT_INSTALLED);
+  assert.equal(await connectExtension(WORKER), NOT_INSTALLED);
 });

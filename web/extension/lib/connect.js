@@ -1,8 +1,17 @@
-/** Sends the OLAT session to the student's instance and says how it went. */
+/**
+ * Sends the OLAT session to the student's own Worker and says how it went.
+ *
+ * The Worker can live at any https origin the student chooses, so the manifest cannot list
+ * it. No host permission is needed for it: /session answers CORS for every origin and
+ * authenticates with the owner code in a header, never with cookies, so a plain cross-origin
+ * fetch from the service worker is allowed. Optional host permissions would add a browser
+ * prompt for every student and buy nothing. The only host permission is lms.uzh.ch, to read
+ * its cookies.
+ */
 
 import { OLAT_HOST, sessionFrom } from "./session.js";
 
-/** @typedef {{ instance: string, code: string }} Pairing */
+/** @typedef {{ instance: string, code: string }} Pairing The Worker's origin and owner code. */
 /** @typedef {"connected" | "signed-out" | "unpaired" | "error"} State */
 /** @typedef {{ state: State, message: string }} Result */
 /**
@@ -13,15 +22,15 @@ import { OLAT_HOST, sessionFrom } from "./session.js";
  */
 
 export const MESSAGES = {
-  connected: "Connected: your instance can read OLAT.",
+  connected: "Connected: your Worker can read OLAT.",
   "signed-out": "Sign in to lms.uzh.ch; the extension then connects by itself.",
-  unpaired: "Not set up yet. Open the setup page to connect your instance.",
-  wrongCode: "Your instance did not accept the owner code. Open the setup page again.",
-  unreachable: "Could not reach your instance. Try again in a minute.",
+  unpaired: "Not set up yet. Open the setup page to connect your Worker.",
+  wrongCode: "Your Worker did not accept the owner code. Open the setup page again.",
+  unreachable: "Could not reach your Worker. Try again in a minute.",
 };
 
 /**
- * The origin of ``raw`` if it is an instance address the extension may send cookies to.
+ * The origin of ``raw`` if it is a Worker address the extension may send cookies to.
  * @param {unknown} raw
  * @returns {string | undefined}
  */
@@ -35,7 +44,7 @@ export function instanceOrigin(raw) {
 }
 
 /**
- * Push the current OLAT session to the paired instance.
+ * Push the current OLAT session to the paired Worker.
  * @param {Deps} deps
  * @returns {Promise<Result>}
  */
@@ -72,6 +81,6 @@ async function push(fetcher, pairing, body) {
   if (status === 422) {
     return { state: "signed-out", message: MESSAGES["signed-out"] };
   }
-  const message = status === 401 ? MESSAGES.wrongCode : `Your instance answered HTTP ${status}.`;
+  const message = status === 401 ? MESSAGES.wrongCode : `Your Worker answered HTTP ${status}.`;
   return { state: "error", message };
 }

@@ -41,11 +41,12 @@ test("each failure has its own state", async () => {
   });
 });
 
-test("only plain https origins are accepted as instances", () => {
+test("any plain https origin is accepted as the Worker", () => {
   assert.equal(
-    instanceOrigin("https://olat-mcp-1.europe-west6.run.app"),
-    "https://olat-mcp-1.europe-west6.run.app",
+    instanceOrigin("https://olat-mcp.student.workers.dev"),
+    "https://olat-mcp.student.workers.dev",
   );
+  assert.equal(instanceOrigin("https://olat.example.ch/"), "https://olat.example.ch");
   assert.equal(instanceOrigin("https://i.test/"), "https://i.test");
   for (const bad of [
     "http://i.test",

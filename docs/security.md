@@ -8,31 +8,41 @@ What is stored, where, and who can read it:
 | --- | --- | --- |
 | edu-ID password, MFA codes, edu-ID cookies | Nowhere | Typed only into the edu-ID page in your browser |
 | OLAT session cookie (local) | OS credential store | Windows Credential Manager, macOS Keychain or Secret Service |
-| OLAT session cookie (cloud) | Firestore in your project | Fernet-encrypted; key in Secret Manager, readable only by the service's account; never logged |
+| OLAT session cookie (Worker, default) | KV in your own Cloudflare account | AES-GCM-encrypted with a key generated inside your Worker and kept in the same KV namespace; never logged |
+| Owner code (Worker) | Only its SHA-256 hash, in your KV; the code itself in your password manager and the extension | Handed out once by `POST /claim` |
+| OLAT session cookie (Google Cloud) | Firestore in your project | Fernet-encrypted; key in Secret Manager, readable only by the service's account; never logged |
 | Calendar and RSS feed tokens | Same as the session cookie | Same as the session cookie |
-| Owner code, session encryption key | Secret Manager in your project, and the OpenTofu state in your own bucket | Readable only by the service's account and you |
+| Owner code, session encryption key (Google Cloud) | Secret Manager in your project, and the OpenTofu state in your own bucket | Readable only by the service's account and you |
 | Course pages and files | Not stored in the cloud | Streamed through; a short in-memory cache only |
-| Google access token (setup page) | Your browser tab, and the record of one Cloud Build job in your project | Expires within an hour; the build record is visible only to you |
-| Instance address and owner code (extension) | The extension's local storage on your computer | Only the extension reads it; it sends the code only to that instance |
+| Worker address and owner code (setup page) | This tab's session storage | Gone when you close the tab; the page sends them only to your Worker and the extension |
+| Worker address and owner code (extension) | The extension's local storage on your computer | Only the extension reads it; it sends the code only to that Worker |
+
+Nothing of this passes through anything I run: the setup page is static files on GitHub
+Pages, and the browser talks to your Worker directly.
 
 Threats considered, and how they are handled:
 
 | Threat | Mitigation |
 | --- | --- |
 | Someone finds your service URL | Every request needs a token that only the owner code unlocks; wrong codes lock the sign-in page for 15 minutes |
-| Someone gets read access to your Firestore | The cookie is encrypted with a key they also need from Secret Manager |
+| Someone claims your fresh Worker before you do | Whoever calls `POST /claim` first owns the Worker, and its workers.dev address is guessable. The page claims it right after the deploy; if it says the Worker is already claimed and you never saw a code, delete the Worker and deploy again. Nobody has your OLAT session at that point, since the extension pushes it only after your own claim |
+| Someone gets read access to your Cloudflare KV | The generated key sits next to the ciphertext, so they could decrypt the session. Reading KV takes your Cloudflare account; that is the trade for having no secret to type. Setting `OLAT_MCP_SESSION_KEY` as a Worker secret moves the key out of KV |
+| Cloudflare itself | Cloudflare runs your Worker and terminates its TLS, so it is your data processor, as Google is for Cloud Run. Its terms bind it, not me; I have no access to your account |
+| Someone gets read access to your Firestore (Google Cloud) | The cookie is encrypted with a key they also need from Secret Manager |
 | The session cookie leaks anyway | It only works for OLAT, expires when OLAT ends the session, and can be revoked by signing out of OLAT |
 | Prompt injection in course pages, files or forum posts | The server instructions and tool descriptions mark OLAT text as untrusted; forum post bodies are quoted so one post can't pose as another; there are no write tools to abuse |
 | Hostile files in a course folder | Size caps per file, per Office part, on the total size and number of slides or sheets, and on PDF pages; text is pulled out in linear time, without an XML parser |
-| A web page tries to use the extension | Only the setup page may message it (`externally_connectable`); it accepts only an `https://` origin as the instance, and reads no site's cookies but lms.uzh.ch's |
-| A web page calls `/session` or `/pair` from a browser | Both answer CORS, but need the owner code as a bearer token; no cookie authenticates them |
+| A web page tries to use the extension | Only the setup page may message it (`externally_connectable`); it accepts only a plain `https://` origin as the Worker, and reads no site's cookies but lms.uzh.ch's |
+| A web page calls `/session`, `/pair` or `/claim` from a browser | They answer CORS, but `/session` and `/pair` need the owner code as a bearer token and no cookie authenticates them; `/claim` works once, for the first caller |
+| The setup page is changed to steal codes | It is plain JavaScript in this repository with a CSP; it could be changed only by a commit here. It never needs your OLAT session, which only the extension sends, and only to the Worker you paired |
 | A signed-out cookie replaces a working session | `/session` checks every pushed session with OLAT first and answers 422 if OLAT has signed it out |
-| A bug or abuse runs up costs | Maximum of one instance; at 5 in your billing currency the service unlinks billing from its project (see [cost](cost.md)) |
+| A bug or abuse runs up costs | Cloudflare's free plan cannot bill; over its limits requests fail until the next day. On Google Cloud: one instance at most, and at 5 in your billing currency the service unlinks billing from its project (see [cost](cost.md)) |
 | Course material ends up in this repository | Test fixtures are synthetic HTML; tests never contact lms.uzh.ch |
 | Leaked secrets in the repository | Nothing secret is committed; CI deploys without key files |
 
 To revoke access at any time, sign out of OLAT in your browser, or delete the stored session
-(`olat-mcp logout`, or delete the Google Cloud project for the cloud setup).
+(`olat-mcp logout`, delete the Worker and its KV namespace in Cloudflare, or delete the
+Google Cloud project).
 
 ## Security review, December 2026
 
@@ -63,6 +73,14 @@ permissions are read-only except in the publish jobs, and no untrusted input rea
 
 Known and accepted:
 
+- The deploy button copies `ts/` into a repository in your own GitHub account, and
+  Cloudflare builds your Worker from that copy. It does not follow this repository, so a
+  fix here reaches your Worker only when you pull it into your copy (or deploy again).
+  In return, no later commit here can change your Worker without you.
+- `/claim` reads KV and then writes it; KV has no atomic check-and-set and is eventually
+  consistent across locations for up to about a minute. Two claims in that window can both
+  get a code, and only the one written last works. The student would then see the extension
+  report that the Worker refused the code; deleting the Worker and deploying again fixes it.
 - Ten wrong codes lock the sign-in page for everyone, the owner included, for 15 minutes.
   Someone who knows your URL can keep you locked out, but can't get in.
 - Dynamic client registration accepts any redirect address, as the MCP spec expects. The
@@ -89,7 +107,7 @@ statement from UZH.
 
 | Rule | What it says | How olat-mcp handles it |
 | --- | --- | --- |
-| [REIM](https://zi.uzh.ch/dam/jcr:3a941333-9e3b-4b63-972d-aec488f79d6c/REIM_2024-11-05.pdf) § 20 (1) | Passwords and other means of authentication, including tokens and keys, must not be passed on; passwords are stored encrypted | Your OLAT session cookie and feed tokens stay in your own Google Cloud project, encrypted. Nobody else runs your instance or holds your session |
+| [REIM](https://zi.uzh.ch/dam/jcr:3a941333-9e3b-4b63-972d-aec488f79d6c/REIM_2024-11-05.pdf) § 20 (1) | Passwords and other means of authentication, including tokens and keys, must not be passed on; passwords are stored encrypted | Your OLAT session cookie and feed tokens stay in your own Cloudflare (or Google Cloud) account, encrypted. Nobody else runs your instance or holds your session |
 | REIM § 20 (2) | Keep passwords confidential, don't reuse them | The tool never sees your edu-ID password |
 | REIM § 11 (5) | Confidential UZH information only in UZH-approved applications | Course material is not stored in the cloud; it streams through |
 | REIM § 24, § 17 | Disrupting servers is misuse; central IT can block accounts | One request at a time, at least 0.5 s apart, only when you ask; no crawling |
@@ -99,17 +117,18 @@ statement from UZH.
 
 What this means for the design:
 
-1. One instance per student, on Cloud Run in your own Google Cloud project. There is no
-   shared service.
+1. One instance per student, as a Worker in your own Cloudflare account (or on Cloud Run in
+   your own Google Cloud project). There is no shared service.
 2. Sign-in happens only in your browser. There is no automatic re-login on the server: when
    the OLAT session ends, you sign in again and hand over the new session.
-3. The session cookie is Fernet-encrypted in your own Firestore, with a key only your service
-   can read, and is never logged.
+3. The session cookie is encrypted in your own KV or Firestore and is never logged.
 4. The MCP endpoint needs authentication bound to you. Don't share its URL or token.
 5. Read-only. Keep-alive is one light request at an interval well under OLAT's idle timeout.
 6. No course files or pages are stored at rest in the cloud.
 7. To revoke, delete the stored session or sign out of OLAT.
-8. Default region is europe-west6 (Zurich).
+8. On Google Cloud the region is europe-west6 (Zurich). A Worker runs in whichever
+   Cloudflare location is near the request, so the session can be used from outside
+   Switzerland; KV keeps it encrypted.
 
 The remaining risk is that UZH reads "passing on" to include keeping a token with a cloud
 provider at all. In that case the local setup, which runs only on your computer, uses the same code.

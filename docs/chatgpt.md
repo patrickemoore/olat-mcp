@@ -1,6 +1,6 @@
 # Using olat-mcp with ChatGPT
 
-Your own instance (see [Getting started](../README.md#getting-started)) works as a custom
+Your own instance (see [Setup](../README.md#setup)) works as a custom
 MCP server in ChatGPT as well as in Claude. Both can be connected at the same time.
 
 ## Setup
@@ -9,8 +9,9 @@ ChatGPT lets you add custom MCP servers on Pro (read-only tools only, which is a
 olat-mcp has), Business, Enterprise and Edu plans. Adding one works only on chatgpt.com in
 a browser, not in the mobile app.
 
-1. Deploy your instance and sign in to OLAT once (steps 1 and 2 of the cloud setup). Keep
-   the **MCP URL** (`https://...run.app/mcp`) and the **owner code** the setup printed.
+1. Deploy your Worker and connect it on the setup page (steps 1 to 3). Keep the **MCP URL**
+   (`https://olat-mcp.<you>.workers.dev/mcp`) and the **owner code** the page showed. On
+   Google Cloud, `olat-mcp setup` prints both.
 2. On [chatgpt.com](https://chatgpt.com), open **Plugins**, press **+** and choose **Add
    custom MCP server**. If that option is missing, your plan or workspace doesn't allow
    custom servers.

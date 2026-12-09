@@ -13,34 +13,31 @@
 
       <h2>Setup page</h2>
       <p>
-        The page runs only in your browser. When you sign in with Google, it receives a
-        short-lived access token for the <code>cloud-platform</code> scope and uses it to call
-        Google Cloud APIs on your behalf: it finds or creates a project called olat-mcp, links
-        a billing account you choose, turns on APIs, and deploys olat-mcp into that project.
-        It then reads your instance's owner code from Secret Manager in your project to show it
-        to you.
+        The page runs only in your browser and is served as static files by GitHub Pages. It
+        talks to one server: your own Worker, at the address you paste. It asks your Worker for
+        its owner code, shows it to you and hands it to the extension. Nothing is sent to the
+        author of olat-mcp. The page sets no cookies and uses no analytics. It keeps your
+        Worker's address and owner code in this tab's session storage until you close the tab.
       </p>
       <p>
-        The token is passed to one Cloud Build job in your own project, which runs the deploy
-        and is visible only to you; it expires within an hour. Nothing is sent to the author of
-        olat-mcp or to any server other than Google's, GitHub's (to look up the latest release)
-        and your own instance. The page sets no cookies and uses no analytics. It keeps your
-        instance's address and owner code in this tab's session storage until you close the tab.
+        The Deploy to Cloudflare button opens Cloudflare's own site; what you do there is
+        between you, Cloudflare and GitHub.
       </p>
 
       <h2>Browser extension</h2>
       <p>
-        The extension reads the cookies of lms.uzh.ch only, and sends them to your own olat-mcp
-        instance, whose address and owner code it got from the setup page. It never reads your
-        edu-ID password, edu-ID cookies, or any other site's data, and it sends nothing anywhere
-        else. It stores your instance's address and owner code on your device.
+        The extension reads the cookies of lms.uzh.ch only, and sends them to your own Worker,
+        whose address and owner code it got from the setup page. It never reads your edu-ID
+        password, edu-ID cookies, or any other site's data, and it sends nothing anywhere else.
+        It stores your Worker's address and owner code on your device.
       </p>
 
-      <h2>Your instance</h2>
+      <h2>Your Worker</h2>
       <p>
-        Your instance runs in your own Google Cloud project. It keeps your OLAT session cookie
-        encrypted in your project's Firestore and stores no course content. You can delete
-        everything by deleting the Google Cloud project.
+        Your Worker runs in your own Cloudflare account. It keeps your OLAT session cookie
+        encrypted in your account's KV storage, with a key generated inside your Worker, and
+        stores no course content. Cloudflare processes this data as your provider. You can
+        delete everything by deleting the Worker and its KV namespace in Cloudflare.
       </p>
 
       <h2>Contact</h2>

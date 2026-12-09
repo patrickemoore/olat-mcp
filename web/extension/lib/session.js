@@ -20,7 +20,7 @@ export function sessionFrom(cookies, now = new Date(), random = Math.random) {
       path: c.path,
     }))
     .filter((c) => c.domain === OLAT_HOST);
-  // OLAT keeps UI state per window; the instance uses its own, so it never disturbs a tab.
+  // OLAT keeps UI state per window; the Worker uses its own, so it never disturbs a tab.
   const windowId = String(1_000_000_000 + Math.floor(random() * 1_000_000_000));
   return { cookies: kept, window_id: windowId, signed_in_at: now.toISOString().slice(0, 19) };
 }

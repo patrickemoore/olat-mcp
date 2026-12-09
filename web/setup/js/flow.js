@@ -1,91 +1,52 @@
-/** The whole setup, step by step; the page shows progress through ``ui``. */
+/** The steps after the deploy: get the owner code, hand it to the extension. No DOM here. */
 
-import { latestVersion } from "./release.js";
-import { accountId, ensureBilling } from "./steps/billing.js";
-import { ensureBucket } from "./steps/bucket.js";
-import { startBuild, waitForBuild } from "./steps/build.js";
-import { ensureBuilder } from "./steps/builder.js";
-import { ownerCode, serviceUrl } from "./steps/finish.js";
-import { createProject, findProject, newProjectId, projectNumber } from "./steps/project.js";
-import { enableApis } from "./steps/services.js";
+import { pairExtension } from "./extension.js";
+import { claim, pairLink } from "./worker.js";
 
-/**
- * @typedef {object} Ui
- * @property {(step: string, state: "run" | "done", detail?: string) => void} step
- * @property {(accounts: import("./steps/billing.js").BillingAccount[]) => Promise<string>} chooseAccount
- * @property {() => Promise<void>} needBillingAccount resolves once the student made one
- * @property {(url: string) => void} buildLogs
- */
+/** @typedef {{ origin: string, code: string }} Worker */
 
-/** @typedef {{ instance: string, code: string, projectId: string, version: string }} Instance */
+export const NOT_INSTALLED =
+  "The extension is not installed yet. Add it (step 1) and reload this page; it then connects.";
 
 /**
- * Run ``action`` as the step ``name``.
- * @template T
- * @param {Ui} ui
- * @param {string} name
- * @param {() => Promise<T>} action
- * @param {(result: T) => string} [describe]
- * @returns {Promise<T>}
+ * The owner code of the Worker at ``origin``: the one this tab already has for it, or a
+ * freshly claimed one. Undefined if the Worker was claimed before and this tab lacks the code.
+ * @param {string} origin
+ * @param {Worker | undefined} saved
+ * @param {typeof fetch} [fetcher]
+ * @returns {Promise<string | undefined>}
  */
-async function track(ui, name, action, describe = () => "") {
-  ui.step(name, "run");
-  const result = await action();
-  ui.step(name, "done", describe(result));
-  return result;
-}
-
-/**
- * Create or update the student's instance; return how to reach it.
- * @param {import("./google/api.js").Google} google
- * @param {Ui} ui
- * @returns {Promise<Instance>}
- */
-export async function setUp(google, ui) {
-  const { version, project, billing } = await prepare(google, ui);
-  const { projectId } = project;
-  await track(ui, "apis", () => enableApis(google, projectId));
-  const bucket = await track(ui, "bucket", () => ensureBucket(google, projectId));
-  const builder = await track(ui, "builder", () => ensureBuilder(google, projectId));
-  const deploy = { projectId, billing, bucket, version, builder, token: google.token };
-  await track(ui, "deploy", () => runBuild(google, ui, deploy));
-  const code = await track(ui, "finish", () => ownerCode(google, projectId));
-  return { instance: serviceUrl(projectNumber(project)), code, projectId, version };
-}
-
-/**
- * The release to deploy, the project and its billing account id.
- * @param {import("./google/api.js").Google} google
- * @param {Ui} ui
- */
-async function prepare(google, ui) {
-  const version = await track(ui, "release", () => latestVersion(google.fetch), tagOf);
-  const project = await track(ui, "project", () => projectFor(google), idOf);
-  const { projectId } = project;
-  const account = await track(ui, "billing", () => ensureBilling(google, ui, projectId), accountId);
-  return { version, project, billing: accountId(account) };
-}
-
-/** @param {string} version */
-const tagOf = (version) => `v${version}`;
-/** @param {import("./steps/project.js").Project} project */
-const idOf = (project) => project.projectId;
-
-/** @param {import("./google/api.js").Google} google */
-async function projectFor(google) {
-  return (await findProject(google)) ?? createProject(google, newProjectId());
-}
-
-/**
- * @param {import("./google/api.js").Google} google
- * @param {Ui} ui
- * @param {import("./steps/build.js").Deploy} deploy
- */
-async function runBuild(google, ui, deploy) {
-  const build = await startBuild(google, deploy);
-  ui.buildLogs(build.logUrl ?? "");
-  const done = await waitForBuild(google, deploy.projectId, build);
-  if (done.status !== "SUCCESS") {
-    throw new Error(`The deploy ended with ${done.status}. The build log says why.`);
+export async function ownerCodeFor(origin, saved, fetcher) {
+  if (saved?.origin === origin) {
+    return saved.code;
   }
+  return claim(origin, fetcher);
+}
+
+/**
+ * ``code`` without stray spaces, once the Worker accepted it; throws if it did not.
+ * @param {string} origin
+ * @param {string} code
+ * @param {typeof fetch} [fetcher]
+ */
+export async function checkCode(origin, code, fetcher) {
+  const trimmed = code.trim();
+  await pairLink(origin, trimmed, fetcher);
+  return trimmed;
+}
+
+/**
+ * Hand the Worker to the extension, which then pushes the OLAT session; say how it went.
+ * @param {Worker} worker
+ * @param {import("./extension.js").Runtime | undefined} [channel]
+ * @param {readonly string[]} [ids]
+ * @returns {Promise<string>}
+ */
+export async function connectExtension(worker, channel, ids) {
+  // Undefined arguments fall back to the browser's runtime and the configured ids.
+  const answer = await pairExtension(worker.origin, worker.code, channel, ids);
+  if (!answer.installed) {
+    return NOT_INSTALLED;
+  }
+  return answer.message ?? "The extension is connected to your Worker.";
 }
