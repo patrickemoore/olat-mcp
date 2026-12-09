@@ -4,6 +4,7 @@
 ...     courses = await olat.list_courses()
 """
 
+from olat_mcp.client.assessment.api import AssessmentApi
 from olat_mcp.client.base import node_url
 from olat_mcp.client.courses.api import CoursesApi
 from olat_mcp.client.errors import (
@@ -18,7 +19,7 @@ from olat_mcp.client.forums.api import ForumsApi
 from olat_mcp.client.session import Cookie, SessionState, SessionStore
 
 
-class OlatClient(CoursesApi, FoldersApi, ForumsApi, FeedsApi):
+class OlatClient(CoursesApi, FoldersApi, ForumsApi, FeedsApi, AssessmentApi):
     """Read-only OLAT client for the user whose session is in the given store."""
 
 

@@ -17,6 +17,8 @@ CALLS: list[tuple[str, dict[str, object]]] = [
     ("forum_threads", {"course": COURSE, "node": FORUM}),
     ("read_thread", {"course": COURSE, "node": FORUM, "index": 0}),
     ("whats_new", {}),
+    ("deadlines", {}),
+    ("grades", {"course": "Algorithms"}),
 ]
 
 
