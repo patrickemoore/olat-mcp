@@ -152,12 +152,45 @@ jobs:
       - name: HTTP endpoint smoke test
         run: python3 scripts/container_smoke.py olat-mcp:ci
 
+  web:
+    name: Setup page and extension
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Lint, types and unit tests (Biome, TypeScript, node --test with coverage)
+        working-directory: web
+        run: |
+          npm ci
+          npm run check
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+      - run: uv sync --all-extras
+      - name: End-to-end in Chromium (setup page against faked Google, extension loaded unpacked)
+        run: |
+          uv run playwright install --with-deps chromium
+          uv run pytest -m browser tests/web
+      - name: Package the extension
+        run: cd web/extension && zip -qr ../../olat-mcp-extension.zip .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: olat-mcp-extension
+          path: olat-mcp-extension.zip
+
   # Every check above, including the end-to-end tests, must pass before anything is published.
   # Publish jobs depend on this job only, so a new check is added in one place.
   checks:
     name: All checks
     if: always()
-    needs: [lint, test, history, infra, container]
+    needs: [lint, test, history, infra, container, web]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -205,6 +238,30 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  pages:
+    name: Publish the setup page
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: web/setup
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   pypi:
     name: Publish to PyPI

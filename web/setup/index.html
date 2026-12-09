@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>olat-mcp setup</title>
+    <meta name="description" content="Set up your own olat-mcp for Claude or ChatGPT, no terminal needed." />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; connect-src https://accounts.google.com https://*.googleapis.com https://api.github.com https://*.run.app; frame-src https://accounts.google.com; style-src 'self' https://accounts.google.com/gsi/style; img-src 'self' data:" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="js/main.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>olat-mcp setup</h1>
+      <p>
+        This page sets up your own copy of <a href="https://github.com/patrickemoore/olat-mcp">olat-mcp</a>
+        in your Google Cloud account, so Claude or ChatGPT can read your OLAT courses. It takes
+        about five minutes and runs entirely in your browser.
+      </p>
+      <p class="note">
+        You need a Google account with billing set up. Google asks for a card, but one student's
+        instance stays in the free tier, and a hard USD 5 limit switches it off before it costs more.
+      </p>
+
+      <section>
+        <h2>1. Add the browser extension</h2>
+        <p id="extension-install">
+          It signs your instance in to OLAT whenever you sign in to lms.uzh.ch.
+          <a id="chrome-store" href="https://github.com/patrickemoore/olat-mcp/tree/main/web/extension">Get it</a>,
+          then reload this page.
+        </p>
+        <p id="extension-installed" hidden>Extension found.</p>
+      </section>
+
+      <section>
+        <h2>2. Set up</h2>
+        <button id="start" type="button">Sign in with Google and set up</button>
+        <p id="error" class="error" role="alert" hidden></p>
+        <ol id="progress" hidden>
+          <li data-step="release">Find the latest release <span class="detail"></span></li>
+          <li data-step="project">Find or create your project <span class="detail"></span></li>
+          <li data-step="billing">Link billing <span class="detail"></span></li>
+          <li data-step="apis">Turn on Google Cloud APIs <span class="detail"></span></li>
+          <li data-step="bucket">Create storage for the deploy <span class="detail"></span></li>
+          <li data-step="builder">Prepare the deploy <span class="detail"></span></li>
+          <li data-step="deploy">Deploy (about 3 minutes) <a id="build-logs" href="https://console.cloud.google.com/cloud-build/builds" target="_blank" rel="noopener" hidden>log</a></li>
+          <li data-step="finish">Read your owner code <span class="detail"></span></li>
+        </ol>
+        <div id="billing-choose" class="prompt" hidden>
+          <label for="billing-select">Which billing account?</label>
+          <select id="billing-select"></select>
+          <button id="billing-continue" type="button">Continue</button>
+        </div>
+        <div id="billing-create" class="prompt" hidden>
+          <p>
+            You have no billing account yet.
+            <a href="https://console.cloud.google.com/billing/create" target="_blank" rel="noopener">Create one</a>
+            (Google asks for a card), then come back here.
+          </p>
+          <button id="billing-retry" type="button">I have created it</button>
+        </div>
+      </section>
+
+      <section id="done" hidden>
+        <h2>3. Connect</h2>
+        <p><button id="claude" type="button">Add to Claude</button> Then click Add, and Connect.</p>
+        <p id="extension-status"></p>
+        <details>
+          <summary>ChatGPT or another client</summary>
+          <p>Server URL: <code id="mcp-url"></code></p>
+          <p>Owner code (keep it private): <code id="owner-code"></code></p>
+          <p>Steps for ChatGPT: <a href="https://github.com/patrickemoore/olat-mcp/blob/main/docs/chatgpt.md">docs/chatgpt.md</a>.</p>
+        </details>
+        <p class="note">Come back to this page any time to update your instance.</p>
+      </section>
+    </main>
+    <footer>
+      <a href="privacy.html">Privacy</a> ·
+      <a href="https://github.com/patrickemoore/olat-mcp">Source</a> ·
+      Unofficial; not affiliated with UZH.
+    </footer>
+  </body>
+</html>

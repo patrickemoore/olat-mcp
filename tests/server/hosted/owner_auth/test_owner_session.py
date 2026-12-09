@@ -5,6 +5,7 @@ import json
 import pytest
 from owner_fakes import OWNER, Server
 
+from olat_mcp.client.auth.browser import SignInError
 from olat_mcp.client.session import Cookie, SessionState
 
 STATE = SessionState([Cookie("JSESSIONID", "secret-cookie")], window_id="42")
@@ -61,3 +62,38 @@ async def test_session_failures_count_towards_lockout() -> None:
         await server.http.post("/session", headers={"Authorization": "Bearer guess"})
     locked = await server.http.post("/session", content=STATE.to_json(), headers=AUTH)
     assert locked.status_code == 429
+
+
+async def test_signed_out_session_is_422_and_not_saved() -> None:
+    async def reject(_state: SessionState) -> SessionState:
+        msg = "signed out"
+        raise SignInError(msg)
+
+    server = Server(verify=reject)
+    pushed = await server.http.post("/session", content=STATE.to_json(), headers=AUTH)
+    assert pushed.status_code == 422
+    assert "Sign in to lms.uzh.ch" in pushed.text
+    assert server.store.load() is None
+
+
+async def test_verified_session_is_saved_with_refreshed_cookies() -> None:
+    fresh = SessionState([Cookie("JSESSIONID", "fresh")], window_id="42")
+
+    async def refresh(_state: SessionState) -> SessionState:
+        return fresh
+
+    server = Server(verify=refresh)
+    await server.http.post("/session", content=STATE.to_json(), headers=AUTH)
+    assert server.store.load() == fresh
+
+
+@pytest.mark.parametrize("path", ["/session", "/pair"])
+async def test_browsers_may_call_with_the_owner_code(path: str) -> None:
+    server = Server()
+    preflight = await server.http.options(path, headers={"Origin": "chrome-extension://abc"})
+    assert preflight.status_code == 204
+    assert preflight.headers["access-control-allow-origin"] == "*"
+    assert "Authorization" in preflight.headers["access-control-allow-headers"]
+    denied = await server.http.post(path)
+    assert denied.status_code == 401
+    assert denied.headers["access-control-allow-origin"] == "*"

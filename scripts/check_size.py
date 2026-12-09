@@ -1,7 +1,8 @@
-"""Fail if a Python file or function is too long.
+"""Fail if a Python or JavaScript file, or a Python function, is too long.
 
 Files may have at most 100 physical lines. Functions and methods may have at most 20 lines
-from the ``def`` line to their last line, not counting the docstring or blank lines.
+from the ``def`` line to their last line, not counting the docstring or blank lines. Biome
+holds JavaScript functions to the same 20 lines (web/biome.json).
 """
 
 import ast
@@ -12,6 +13,7 @@ from pathlib import Path
 MAX_FILE_LINES = 100
 MAX_FUNCTION_LINES = 20
 ROOTS = ("src", "tests", "scripts")
+JS_ROOTS = ("web/setup", "web/extension", "web/test")
 
 Function = ast.FunctionDef | ast.AsyncFunctionDef
 
@@ -33,12 +35,18 @@ def _function_length(func: Function, lines: list[str]) -> int:
     return sum(1 for n in span if n not in skip and lines[n - 1].strip())
 
 
+def check_length(path: Path) -> Iterator[str]:
+    """Yield a message if the file is too long."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if len(lines) > MAX_FILE_LINES:
+        yield f"{path}: {len(lines)} lines (max {MAX_FILE_LINES})"
+
+
 def check_file(path: Path) -> Iterator[str]:
     """Yield a message for each limit the file breaks."""
     source = path.read_text(encoding="utf-8")
     lines = source.splitlines()
-    if len(lines) > MAX_FILE_LINES:
-        yield f"{path}: {len(lines)} lines (max {MAX_FILE_LINES})"
+    yield from check_length(path)
     for node in ast.walk(ast.parse(source, filename=str(path))):
         if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
             length = _function_length(node, lines)
@@ -50,9 +58,11 @@ def check_file(path: Path) -> Iterator[str]:
 
 
 def main() -> int:
-    """Check every Python file under the source, test and script folders."""
+    """Check every Python file under the source, test and script folders, and the JS files."""
     files = sorted(p for root in ROOTS for p in Path(root).rglob("*.py"))
     problems = [msg for path in files for msg in check_file(path)]
+    scripts = sorted(p for root in JS_ROOTS for p in Path(root).rglob("*.js"))
+    problems += [msg for path in scripts for msg in check_length(path)]
     for msg in problems:
         sys.stdout.write(msg + "\n")
     return 1 if problems else 0

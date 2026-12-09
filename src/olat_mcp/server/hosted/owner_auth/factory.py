@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from olat_mcp.client.auth.verify import verify
 from olat_mcp.server.hosted.owner_auth.check import OwnerCheck
 from olat_mcp.server.hosted.owner_auth.clients import ClientRegistry
 from olat_mcp.server.hosted.owner_auth.consent import ConsentRoutes
@@ -19,6 +20,7 @@ if TYPE_CHECKING:
     from google.cloud import firestore
 
     from olat_mcp.client.session import SessionStore
+    from olat_mcp.server.hosted.owner_auth.session_route import Verifier
 
 MIN_OWNER_CODE = 20  # long enough that ten guesses per 15 minutes never find it
 
@@ -31,6 +33,7 @@ def build_owner_auth(  # noqa: PLR0913 - every argument is a separate setting
     store: SessionStore,
     firestore_client: firestore.Client,
     failure_delay: float = 1.0,
+    verify_session: Verifier = verify,
 ) -> OAuthProvider:
     """Return the auth provider for the hosted server.
 
@@ -41,6 +44,7 @@ def build_owner_auth(  # noqa: PLR0913 - every argument is a separate setting
         store: Where POST /session saves the OLAT session.
         firestore_client: Where registered OAuth clients are kept.
         failure_delay: Seconds to wait after a wrong owner code; tests set it to 0.
+        verify_session: Checks a pushed session with OLAT before it is saved.
 
     Raises:
         ValueError: If ``owner_code`` is shorter than ``MIN_OWNER_CODE``.
@@ -53,5 +57,5 @@ def build_owner_auth(  # noqa: PLR0913 - every argument is a separate setting
     check = OwnerCheck(owner_code, delay=failure_delay)
     pair = PairRoutes(mint.sealer, check, base_url)
     routes = [*ConsentRoutes(mint, clients, check).routes(), *pair.routes()]
-    routes += SessionRoutes(store, check).routes()
+    routes += SessionRoutes(store, check, verify_session).routes()
     return OwnerAuthProvider(base_url=base_url, mint=mint, clients=clients, routes=routes)

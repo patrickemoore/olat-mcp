@@ -96,7 +96,7 @@ files = ["src", "tests", "scripts"]
 mypy_path = "tests"
 
 [tool.pytest.ini_options]
-addopts = ["-ra", "--strict-markers", "--strict-config", "-m", "not live"]
+addopts = ["-ra", "--strict-markers", "--strict-config", "-m", "not live and not browser"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
@@ -104,6 +104,7 @@ pythonpath = ["tests"]
 filterwarnings = ["error"]
 markers = [
     "live: talks to the real lms.uzh.ch with a signed-in session; never runs in CI",
+    "browser: drives headless Chromium through the setup page; CI's web job runs it",
 ]
 
 [tool.coverage.run]

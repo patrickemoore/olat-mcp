@@ -1,0 +1,17 @@
+{
+  "name": "olat-mcp-web",
+  "private": true,
+  "description": "The no-terminal setup page and the browser extension for olat-mcp",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "check": "biome ci . && tsc -p . && npm test",
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=90 --test-coverage-functions=90 --test-coverage-include='setup/**' --test-coverage-include='extension/**' 'test/**/*.test.js'"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@types/chrome": "0.3.10",
+    "@types/node": "22.20.7",
+    "typescript": "7.0.2"
+  }
+}

@@ -22,3 +22,5 @@ htmlcov/
 # The setup wizard writes its GCS backend here at run time.
 *_override.tf
 *_override.tf.json
+node_modules/
+olat-mcp-extension.zip

@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "module": "nodenext",
+    "target": "es2023",
+    "lib": ["es2023", "dom"],
+    "types": ["chrome", "node"],
+    "skipLibCheck": true
+  },
+  "include": ["setup/**/*.js", "extension/**/*.js", "test/**/*.js"]
+}

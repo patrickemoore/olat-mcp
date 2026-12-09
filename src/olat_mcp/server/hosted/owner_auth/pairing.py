@@ -2,8 +2,9 @@
 
 ``olat-mcp login --to`` already holds the owner code. After saving the session it asks
 ``POST /pair`` for a two-minute ticket and opens ``/remember?ticket=...`` in the default
-browser. That sets a sealed, HttpOnly, SameSite=Lax cookie and forwards to Claude's
-"Add custom connector" dialog; the consent page then only asks the owner to click Connect.
+browser (the setup page does the same in the student's browser). That sets a sealed,
+HttpOnly, SameSite=Lax cookie and forwards to Claude's "Add custom connector" dialog; the
+consent page then only asks the owner to click Connect.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from urllib.parse import quote
 from starlette.responses import JSONResponse, RedirectResponse, Response
 from starlette.routing import Route
 
+from olat_mcp.server.hosted.owner_auth.cors import allow, preflight_route
 from olat_mcp.server.hosted.owner_auth.page import error_page
 from olat_mcp.server.hosted.owner_auth.seal import TTL
 from olat_mcp.server.hosted.owner_auth.session_route import deny
@@ -56,14 +58,15 @@ class PairRoutes:
         return [
             Route("/pair", self.pair, methods=["POST"]),
             Route("/remember", self.remember, methods=["GET"]),
+            preflight_route("/pair"),
         ]
 
     async def pair(self, request: Request) -> Response:
         """The /remember URL with a fresh ticket: 200, 401 or 429."""
         if denied := await deny(self._check, request):
-            return denied
+            return allow(denied)
         ticket = self._sealer.seal("ticket", {})
-        return JSONResponse({"url": f"{self._base}/remember?ticket={ticket}"})
+        return allow(JSONResponse({"url": f"{self._base}/remember?ticket={ticket}"}))
 
     async def remember(self, request: Request) -> Response:
         """Set the owner cookie and go on to Claude, if the ticket is still good."""

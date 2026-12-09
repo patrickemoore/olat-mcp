@@ -1,4 +1,4 @@
-"""Lets the student's laptop push or clear the OLAT session with only the owner code."""
+"""Lets the student's laptop or browser push or clear the OLAT session with the owner code."""
 
 from __future__ import annotations
 
@@ -8,51 +8,68 @@ from starlette.concurrency import run_in_threadpool
 from starlette.responses import Response
 from starlette.routing import Route
 
+from olat_mcp.client.auth.browser import SignInError
 from olat_mcp.client.session import SessionState
 from olat_mcp.server.hosted.owner_auth.check import Verdict
+from olat_mcp.server.hosted.owner_auth.cors import allow, preflight_route
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
+
     from starlette.requests import Request
 
     from olat_mcp.client.session import Cookie, SessionStore
     from olat_mcp.server.hosted.owner_auth.check import OwnerCheck
 
 MAX_BODY = 64 * 1024  # a session is a handful of cookies
+SIGNED_OUT = "OLAT says this session is signed out. Sign in to lms.uzh.ch and try again."
+
+# Checks a session against OLAT and returns it with refreshed cookies, or raises SignInError.
+type Verifier = Callable[[SessionState], Awaitable[SessionState]]
 
 
 class SessionRoutes:
     """POST /session saves the session in the body, DELETE /session clears it."""
 
-    def __init__(self, store: SessionStore, check: OwnerCheck) -> None:
-        """Keep sessions in ``store``; admit callers that pass ``check``."""
+    def __init__(self, store: SessionStore, check: OwnerCheck, verify: Verifier) -> None:
+        """Keep sessions in ``store`` once ``verify`` passes; admit callers that pass ``check``."""
         self._store = store
         self._check = check
+        self._verify = verify
 
     def routes(self) -> list[Route]:
         """The /session routes."""
         return [
             Route("/session", self.push, methods=["POST"]),
             Route("/session", self.clear, methods=["DELETE"]),
+            preflight_route("/session"),
         ]
 
     async def push(self, request: Request) -> Response:
-        """Save the :meth:`SessionState.to_json` body: 204, 400, 401 or 429."""
+        """Save the :meth:`SessionState.to_json` body if OLAT accepts it: 204, 400, 401, 422, 429.
+
+        A signed-out session never replaces a working one.
+        """
         denied = await deny(self._check, request)
         if denied is not None:
-            return denied
+            return allow(denied)
         state = parse_session(await request.body())
         if state is None:
-            return Response("Body must be a session as olat-mcp writes it.", status_code=400)
+            return allow(Response("Body must be a session as olat-mcp writes it.", status_code=400))
+        try:
+            state = await self._verify(state)
+        except SignInError:
+            return allow(Response(SIGNED_OUT, status_code=422))
         await run_in_threadpool(self._store.save, state)
-        return Response(status_code=204)
+        return allow(Response(status_code=204))
 
     async def clear(self, request: Request) -> Response:
         """Forget the stored session (``olat-mcp logout``): 204, 401 or 429."""
         denied = await deny(self._check, request)
         if denied is not None:
-            return denied
+            return allow(denied)
         await run_in_threadpool(self._store.clear)
-        return Response(status_code=204)
+        return allow(Response(status_code=204))
 
 
 async def deny(check: OwnerCheck, request: Request) -> Response | None:
