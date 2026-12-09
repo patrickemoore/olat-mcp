@@ -5,7 +5,7 @@
 [![Python](https://img.shields.io/badge/python-3.12%20%7C%203.13-blue)](pyproject.toml)
 
 An [MCP](https://modelcontextprotocol.io) server for OLAT, the learning platform of the
-University of Zurich ([lms.uzh.ch](https://lms.uzh.ch)). It lets Claude or another MCP client
+University of Zurich ([lms.uzh.ch](https://lms.uzh.ch)). It lets Claude, ChatGPT or another MCP client
 read your courses, folders, pages and forums, download files and tell you what's new.
 
 It runs on your own computer, or as your own small service on Google Cloud so it also works
@@ -19,7 +19,8 @@ Read-only. Early development. A personal project, not affiliated with UZH or fre
 ## What it does
 
 `list_courses`, `course_tree`, `read_node`, `list_folder`, `download_file`, `whats_new`,
-`forum_threads` and `read_thread`. Courses can be named by key or by part of the title
+`forum_threads` and `read_thread`, plus `search` and `fetch`, the pair ChatGPT's deep research
+uses. Courses can be named by key or by part of the title
 ("ATAI"). Every result links back to the OLAT page.
 
 OLAT's REST API is closed to students, so olat-mcp uses the normal web pages with your session
@@ -61,7 +62,9 @@ You need a Google account with billing set up. Google asks for a card even for t
    ```sh
    uvx --from "olat-mcp[login] @ git+https://github.com/patrickemoore/olat-mcp" olat-mcp login --to SERVICE_URL
    ```
-3. Open the "Add to Claude" link and enter the owner code when asked.
+3. Open the "Add to Claude" link and enter the owner code when asked. Using ChatGPT? Add
+   the MCP URL as a custom MCP server with OAuth and enter the owner code; see
+   [docs/chatgpt.md](docs/chatgpt.md).
 
 When OLAT signs you out, repeat step 2. To remove everything, delete the Google Cloud project.
 
