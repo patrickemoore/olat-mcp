@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from typing import TYPE_CHECKING, NamedTuple
 
 from olat_mcp.cli.setup.runner import SetupError, say
@@ -12,6 +13,9 @@ if TYPE_CHECKING:
 
     from olat_mcp.cli.setup.runner import Runner
 
+# A fresh project often fails its first apply on things Google is still switching on
+# (an API that was just enabled, a new service account), so one retry is built in.
+RETRY_AFTER = 60.0
 OUTPUTS = ("service_url", "mcp_url", "claude_connector_link", "owner_code")
 
 
@@ -41,8 +45,18 @@ def deploy(runner: Runner, tofu: str, folder: Path, target: Target) -> dict[str,
     say("Preparing OpenTofu...")
     runner.run([tofu, chdir, "init", "-input=false", "-reconfigure"], env=env)
     say("Deploying; this takes a few minutes...")
-    runner.run(apply_args(tofu, folder, target), env=env, capture=False)
+    apply(runner, apply_args(tofu, folder, target), env)
     return outputs(runner.run([tofu, chdir, "output", "-json"], env=env))
+
+
+def apply(runner: Runner, args: list[str], env: dict[str, str]) -> None:
+    """Run ``tofu apply``, once more after a pause if the first attempt fails."""
+    try:
+        runner.run(args, env=env, capture=False)
+    except SetupError:
+        say(f"Google Cloud is still setting up the project; retrying in {RETRY_AFTER:.0f}s...")
+        time.sleep(RETRY_AFTER)
+        runner.run(args, env=env, capture=False)
 
 
 def outputs(raw: str) -> dict[str, str]:

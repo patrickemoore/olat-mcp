@@ -41,3 +41,17 @@ session and the deployment can always be recreated by re-running the setup and `
 Free allowances for Cloud Run and Cloud Scheduler are per billing account, so running other
 projects on the same account counts against them. If Google Cloud is not an option, the same
 container on a small VPS costs about EUR 6 a month.
+
+### Google Workspace accounts
+
+If your Google account belongs to an organization (a Workspace domain rather than a personal
+Gmail account), its "domain restricted sharing" policy may refuse the grant that lets Cloud
+Billing publish budget updates (`billing-budget-alert@system.gserviceaccount.com`), and setup
+stops with an `iam.allowedPolicyMemberDomains` error. An organization admin can allow it for
+this one project and re-run setup:
+
+```sh
+printf 'name: projects/PROJECT_ID/policies/iam.allowedPolicyMemberDomains\nspec:\n  rules:\n  - allowAll: true\n' > drs.yaml
+gcloud services enable orgpolicy.googleapis.com --project PROJECT_ID
+gcloud org-policies set-policy drs.yaml --billing-project PROJECT_ID
+```
