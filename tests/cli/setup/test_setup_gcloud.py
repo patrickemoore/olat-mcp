@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import json
 import re
+from pathlib import Path
 
 import pytest
 from setup_fakes import FakeRunner
@@ -65,10 +67,12 @@ def test_existing_bucket() -> None:
 def test_bucket_is_created_versioned_in_free_region() -> None:
     runner = FakeRunner({"gcloud storage buckets describe": "FAIL"})
     gcloud.ensure_bucket(runner, "p1")
+    path = runner.calls[2].rpartition("=")[2]
     assert runner.calls[1:] == [
         (
             "gcloud storage buckets create gs://p1-tofu-state --project p1"
-            " --location=us-central1 --uniform-bucket-level-access"
+            " --location=us-central1 --uniform-bucket-level-access --public-access-prevention"
         ),
-        "gcloud storage buckets update gs://p1-tofu-state --versioning",
+        f"gcloud storage buckets update gs://p1-tofu-state --versioning --lifecycle-file={path}",
     ]
+    assert json.loads(Path(path).read_text()) == gcloud.LIFECYCLE

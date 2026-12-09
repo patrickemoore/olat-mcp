@@ -12,8 +12,11 @@ from html import unescape
 from io import BytesIO
 
 MAX_XML_BYTES = 20 * 1024 * 1024  # per part, after decompression: stops zip bombs
+MAX_TOTAL_BYTES = 50 * 1024 * 1024  # all parts together, so many slides can't add up
+MAX_SLIDES = 1000
 _SLIDE = re.compile(r"ppt/slides/slide(\d+)\.xml")
-_PARAGRAPH = re.compile(r"<(?:a|w):p[ >].*?</(?:a|w):p>|<(?:a|w):p/>", re.DOTALL)
+# Paragraphs end at a closing tag; splitting on it keeps hostile input linear in time.
+_PARAGRAPH_END = re.compile(r"</(?:a|w):p>|<(?:a|w):p/>")
 _RUN = re.compile(r"<(a|w):t(?: [^>]*)?>([^<]*)</\1:t>")
 
 
@@ -21,6 +24,12 @@ def slides(data: bytes) -> list[str]:
     """The text of each slide of a .pptx, in slide order."""
     with _open(data) as pack:
         names = sorted((int(m[1]), m[0]) for n in pack.namelist() if (m := _SLIDE.fullmatch(n)))
+        if len(names) > MAX_SLIDES:
+            msg = f"more than {MAX_SLIDES} slides"
+            raise ValueError(msg)
+        if sum(pack.getinfo(name).file_size for _, name in names) > MAX_TOTAL_BYTES:
+            msg = "the slides are too large to read"
+            raise ValueError(msg)
         return ["\n".join(_lines(_part(pack, name))) for _, name in names]
 
 
@@ -31,7 +40,7 @@ def paragraphs(data: bytes) -> list[str]:
 
 
 def _lines(xml: str) -> list[str]:
-    found = (unescape("".join(r[1] for r in _RUN.findall(p))) for p in _PARAGRAPH.findall(xml))
+    found = (unescape("".join(r[1] for r in _RUN.findall(p))) for p in _PARAGRAPH_END.split(xml))
     return [line for line in found if line.strip()]
 
 

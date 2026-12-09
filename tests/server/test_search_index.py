@@ -64,5 +64,5 @@ async def test_fetch_a_file_and_a_thread(
     }
     thread = await call(olat_session, "fetch", id=f"{KEY}/4/thread/0")
     assert thread["title"] == "Exam?"
-    assert thread["text"] == "### Exam?\n\nA, 1.12.2026\n\nWhen?"
+    assert thread["text"] == "### Exam?\n\nA, 1.12.2026\n\n> When?"
     assert thread["metadata"]["kind"] == "thread"

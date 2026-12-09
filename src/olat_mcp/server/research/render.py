@@ -32,4 +32,15 @@ def file_text(parts: list[str], limit: int = FETCH_PARTS) -> str:
 
 def posts(thread: list[ForumPost]) -> str:
     """The posts of a forum thread, oldest first, as Markdown."""
-    return "\n\n".join(f"### {p.title}\n\n{p.author}, {p.date}\n\n{p.markdown}" for p in thread)
+    return "\n\n".join(_post(p) for p in thread)
+
+
+def _post(post: ForumPost) -> str:
+    # Every line of the body is quoted, so a post can't fake a heading for another post.
+    body = "\n".join(f"> {line}" for line in post.markdown.splitlines())
+    title, author = _one_line(post.title), _one_line(post.author)
+    return f"### {title}\n\n{author}, {post.date}\n\n{body}"
+
+
+def _one_line(text: str) -> str:
+    return " ".join(text.split())

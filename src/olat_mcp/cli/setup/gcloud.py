@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import json
 import secrets
 import string
+import tempfile
 from typing import TYPE_CHECKING
 
 from olat_mcp.cli.setup.runner import SetupError, say
@@ -19,6 +21,8 @@ BOOTSTRAP_APIS = (
     "storage.googleapis.com",
 )
 STATE_LOCATION = "us-central1"  # in Cloud Storage's always-free regions
+# State holds the secrets in plain text, so old versions are not kept forever.
+LIFECYCLE = {"rule": [{"action": {"type": "Delete"}, "condition": {"numNewerVersions": 5}}]}
 
 
 def ensure_account(runner: Runner) -> None:
@@ -67,7 +71,18 @@ def ensure_bucket(runner: Runner, project: str) -> str:
         runner.run(["gcloud", "storage", "buckets", "describe", url, "--project", project])
     except SetupError:
         say(f"Creating state bucket {url}...")
-        options = [f"--location={STATE_LOCATION}", "--uniform-bucket-level-access"]
+        options = [
+            f"--location={STATE_LOCATION}",
+            "--uniform-bucket-level-access",
+            "--public-access-prevention",
+        ]
         runner.run(["gcloud", "storage", "buckets", "create", url, "--project", project, *options])
-        runner.run(["gcloud", "storage", "buckets", "update", url, "--versioning"])
+        update = ["gcloud", "storage", "buckets", "update", url, "--versioning"]
+        runner.run([*update, f"--lifecycle-file={_lifecycle_file()}"])
     return bucket
+
+
+def _lifecycle_file() -> str:
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as out:
+        json.dump(LIFECYCLE, out)
+    return out.name
