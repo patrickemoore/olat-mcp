@@ -82,6 +82,8 @@ You need a Google account with billing set up. Google asks for a card even for t
    ```sh
    uvx --from "olat-mcp[login] @ https://github.com/patrickemoore/olat-mcp/archive/refs/heads/main.tar.gz" olat-mcp login --to SERVICE_URL
    ```
+   It needs uv (see above) and asks for the owner code. Lost it? Run the command that
+   `login` prints in Cloud Shell to see it again.
 3. Open the "Add to Claude" link and enter the owner code when asked. Using ChatGPT? Add
    the MCP URL as a custom MCP server with OAuth and enter the owner code; see
    [docs/chatgpt.md](docs/chatgpt.md).

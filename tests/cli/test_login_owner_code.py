@@ -7,7 +7,7 @@ import pytest
 import respx
 from helpers import fake_sign_in
 
-from olat_mcp.cli import login
+from olat_mcp.cli import login, owner_code
 from olat_mcp.storage.memory import MemorySessionStore
 from olat_mcp.storage.remote import WrongOwnerCodeError
 
@@ -22,7 +22,8 @@ def answers(monkeypatch: pytest.MonkeyPatch, *codes: str) -> list[str]:
         prompts.append(prompt)
         return pending.pop(0)
 
-    monkeypatch.delenv(login.OWNER_CODE_ENV, raising=False)
+    monkeypatch.delenv(owner_code.ENV, raising=False)
+    monkeypatch.setattr(owner_code, "from_gcloud", lambda _url: None)
     monkeypatch.setattr(getpass, "getpass", ask)
     return prompts
 
@@ -39,7 +40,7 @@ def test_login_asks_again_for_a_wrong_code_without_signing_in_again(
         )
     )
     assert login.login(URL, 30) == 0
-    assert prompts == [login.PROMPT, login.PROMPT]
+    assert prompts == [owner_code.PROMPT, owner_code.PROMPT]
     assert route.call_count == 2
     assert "owner code is wrong" in capsys.readouterr().err
 

@@ -4,7 +4,7 @@ import keyring
 import pytest
 from helpers import fake_sign_in
 
-from olat_mcp.cli import login
+from olat_mcp.cli import login, owner_code
 from olat_mcp.client.session import Cookie, SessionState
 from olat_mcp.storage.keychain import KeychainSessionStore
 from olat_mcp.storage.memory import MemorySessionStore
@@ -47,7 +47,7 @@ def test_open_store_defaults_to_the_keychain(monkeypatch: pytest.MonkeyPatch) ->
 def test_open_store_takes_the_owner_code_from_the_environment(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv(login.OWNER_CODE_ENV, "from-env")
+    monkeypatch.setenv(owner_code.ENV, "from-env")
     store, where = login.open_store(URL + "/mcp")
     assert isinstance(store, RemoteSessionStore)
     assert (store.url, store.owner_code) == (URL, "from-env")
