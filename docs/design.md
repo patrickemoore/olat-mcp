@@ -142,11 +142,14 @@ so the session cookie, the OAuth client registrations and the keys live in Fires
 Secret Manager; issued tokens are encrypted and self-contained, so nothing else is stored. Claude stays connected across cold starts.
 
 **Keep-alive instead of re-login.** OLAT ends idle sessions after a couple of hours. A Cloud
-Scheduler job sends one light authenticated request every 15 minutes, so a session lasts as
-long as OLAT allows. The service is public at the network level, so the `/keepalive` route
-checks the scheduler's Google-signed OIDC token (signature, audience and service account)
-itself, and answers 503 once the OLAT session is gone. There is deliberately no automatic
-re-login on the server, since that would mean storing edu-ID credentials.
+Monitoring uptime check sends one light authenticated request every 15 minutes from three
+regions, so a session lasts as long as OLAT allows. The service is public at the network
+level, so the `/keepalive` route checks the Google-signed OIDC token of the project's
+Monitoring service agent (signature, audience and account) itself, and answers 503 once the OLAT session is gone. There is deliberately no automatic
+re-login on the server, since that would mean storing edu-ID credentials. Cloud Scheduler
+was the first choice, but in a Google Workspace organization its API refused every call,
+even from a project Owner whose IAM check passed, so the keep-alive moved to an uptime
+check, which is free at this volume.
 
 **An owner code instead of a third-party sign-in.** Claude's custom connectors need OAuth.
 Instead of asking every student to register an OAuth app with GitHub or Google, the instance
@@ -200,7 +203,7 @@ which belongs to UZH.
 1. OLAT client: courses, course tree, node text, folders, downloads, forums, feeds,
    keep-alive. Done.
 2. Sign-in: `olat-mcp login` and `logout`, locally or to your own instance. Done.
-3. Cloud deployment: Cloud Run, Firestore, Secret Manager, Scheduler and a hard budget cap in
+3. Cloud deployment: Cloud Run, Firestore, Secret Manager, an uptime check and a hard budget cap in
    OpenTofu. Done.
 4. MCP server: eight read-only tools over stdio and HTTP, owner-code sign-in for the
    connector. Done. WebDAV fast path still to do.

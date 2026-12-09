@@ -9,7 +9,7 @@ variable "billing_account" {
 }
 
 variable "region" {
-  description = "Region for Cloud Run, Firestore and Cloud Scheduler. Zurich by default."
+  description = "Region for Cloud Run and Firestore. Zurich by default."
   type        = string
   default     = "europe-west6"
 }
@@ -26,10 +26,4 @@ variable "budget_amount" {
   description = "Hard monthly limit in your billing account's currency. Emails at 50 and 90 percent; at 100 percent the service unlinks billing, which stops the project."
   type        = number
   default     = 5
-}
-
-variable "keepalive_schedule" {
-  description = "Cron schedule for the OLAT session keep-alive."
-  type        = string
-  default     = "*/15 * * * *"
 }

@@ -1,7 +1,7 @@
 """Checks that a request comes from one of our own Google service accounts.
 
 The service is public at the Google IAM level (Claude cannot send Google tokens), so routes
-called by Google (Cloud Scheduler, Pub/Sub) check the caller's Google-signed OIDC token here.
+called by Google (Cloud Monitoring, Pub/Sub) check the caller's Google-signed OIDC token here.
 """
 
 from __future__ import annotations
@@ -34,9 +34,11 @@ NO_STAND_INS = GoogleStandIns()
 
 
 class GoogleCaller:
-    """Accepts only OIDC tokens for ``audience`` that Google issued to ``email``."""
+    """Accepts only OIDC tokens for one of ``audience`` that Google issued to ``email``."""
 
-    def __init__(self, audience: str, email: str, jwks: jwt.PyJWKClient | None = None) -> None:
+    def __init__(
+        self, audience: str | tuple[str, ...], email: str, jwks: jwt.PyJWKClient | None = None
+    ) -> None:
         """Trust Google's signing keys, or ``jwks`` in tests."""
         self._audience = audience
         self._email = email

@@ -14,13 +14,13 @@ from olat_mcp.server.hosted.budget import CREDENTIALS_URL
 from olat_mcp.server.hosted.settings import HostedSettings
 
 BASE = "https://olat-mcp-abc.a.run.app"
-SCHEDULER = "keepalive@project.iam.gserviceaccount.com"
+KEEPALIVE = "service-123@gcp-sa-monitoring-notification.iam.gserviceaccount.com"
 BUDGET = "budget@project.iam.gserviceaccount.com"
 ENV = {
     "OLAT_MCP_BASE_URL": BASE + "/",
     "OLAT_MCP_OWNER_CODE": "owner-code-that-is-long-enough",
     "OLAT_MCP_SESSION_KEY": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
-    "OLAT_MCP_KEEPALIVE_SERVICE_ACCOUNT": SCHEDULER,
+    "OLAT_MCP_KEEPALIVE_SERVICE_ACCOUNT": KEEPALIVE,
     "OLAT_MCP_BUDGET_SERVICE_ACCOUNT": BUDGET,
     "GOOGLE_CLOUD_PROJECT": "my-project",
 }
@@ -41,12 +41,12 @@ class StaticKeys(jwt.PyJWKClient):
 
 
 def oidc(**overrides: object) -> str:
-    """A Google-style OIDC token from the scheduler, with ``overrides`` applied."""
+    """A Google-style OIDC token from the uptime check, with ``overrides`` applied."""
     now = int(time.time())
     claims = {
         "iss": "https://accounts.google.com",
         "aud": BASE,
-        "email": SCHEDULER,
+        "email": KEEPALIVE,
         "email_verified": True,
         "iat": now,
         "exp": now + 300,

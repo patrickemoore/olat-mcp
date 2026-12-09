@@ -1,4 +1,8 @@
-"""``POST /keepalive``: Cloud Scheduler touches the OLAT session so it does not idle out."""
+"""``POST /keepalive``: an uptime check touches the OLAT session so it does not idle out.
+
+Cloud Monitoring calls it every 15 minutes with an OIDC token of the project's Monitoring
+service agent. The token's audience is the service URL, with or without the path.
+"""
 
 from __future__ import annotations
 
@@ -22,8 +26,9 @@ class KeepAlive:
     def __init__(
         self, settings: HostedSettings, session: OlatSession, jwks: jwt.PyJWKClient | None = None
     ) -> None:
-        """Accept only the scheduler's OIDC tokens, signed by Google (or by ``jwks`` in tests)."""
-        self.caller = GoogleCaller(settings.base_url, settings.keepalive_service_account, jwks)
+        """Accept only the uptime check's OIDC tokens, signed by Google (or ``jwks`` in tests)."""
+        audience = (settings.base_url, f"{settings.base_url}/keepalive")
+        self.caller = GoogleCaller(audience, settings.keepalive_service_account, jwks)
         self._session = session
 
     async def handle(self, request: Request) -> Response:

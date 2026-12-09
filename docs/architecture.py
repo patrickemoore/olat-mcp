@@ -18,7 +18,7 @@ NODES = {
     "local": ("programming/language/python.png", 410, 90, "olat-mcp on your computer"),
     "run": ("gcp/compute/run.png", 410, 300, "olat-mcp on Cloud Run"),
     "olat": ("onprem/compute/server.png", 790, 200, "OLAT (lms.uzh.ch)"),
-    "scheduler": ("gcp/devtools/scheduler.png", 260, 470, "Scheduler"),
+    "uptime": ("gcp/operations/monitoring.png", 260, 470, "Uptime check"),
     "firestore": ("gcp/database/firestore.png", 410, 470, "Firestore"),
     "secrets": ("gcp/security/secret-manager.png", 560, 470, "Secret Manager"),
 }
@@ -29,7 +29,7 @@ EDGES = [
     ("local", "olat", "web pages, read-only"),
     ("run", "olat", "web pages, read-only"),
 ]
-CLOUD = ["scheduler", "firestore", "secrets"]
+CLOUD = ["uptime", "firestore", "secrets"]
 STROKE = "stroke='#59636e' stroke-width='1.5' fill='none'"
 
 
