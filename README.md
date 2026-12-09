@@ -46,6 +46,10 @@ not allow. The design for an operator-blind hosted mode (confidential computing 
 attested key release) is parked until that changes, for example if UZH enables OpenOLAT's
 built-in MCP endpoint.
 
+**Phone without the server.** When the laptop is off, OLAT's own subscription emails,
+forwarded from UZH mail to a mailbox your assistant can read, cover "what's new". This is
+setup, not code: see [docs/phone.md](docs/phone.md).
+
 ## Development
 
 Requires [uv](https://docs.astral.sh/uv/) and Python 3.12 or newer.
