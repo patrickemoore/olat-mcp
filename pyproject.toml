@@ -29,8 +29,11 @@ olat-mcp = "olat_mcp.__main__:main"
 [project.optional-dependencies]
 cloud = [
     "cryptography>=51.0.1",
+    "fastmcp>=4.2.7",
     "google-auth>=2.63.4",
     "google-cloud-firestore>=2.34.2",
+    "mcp>=2.3.0",
+    "starlette>=1.10.0",
 ]
 login = [
     "playwright>=1.65.3",
