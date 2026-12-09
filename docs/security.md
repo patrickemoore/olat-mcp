@@ -64,8 +64,8 @@ Known and accepted:
   consent page shows where the code goes; check it before you type the owner code.
 - The owner code and session key are in the OpenTofu state, in your own bucket.
 - The service runs the `main` image and setup downloads `main`. Once releases are tagged,
-  both should pin a release. The Docker base images are pinned by version, not by digest.
-  OpenTofu providers are pinned by hash in `infra/.terraform.lock.hcl`.
+  both should pin a release. The Docker base images are pinned by digest and OpenTofu
+  providers by hash in `infra/.terraform.lock.hcl`; Dependabot keeps both current.
 
 ## UZH rules
 
