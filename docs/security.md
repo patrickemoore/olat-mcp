@@ -45,7 +45,6 @@ Fixed:
 | A .pptx or .xlsx with thousands of compressed slides or sheets could exhaust memory | Medium | Caps of 1000 slides or sheets and 50 MB of their XML |
 | A forum post could fake a heading and look like another author's post in `fetch` | Low | Post bodies are quoted, titles and authors kept to one line |
 | The MCP publisher binary was downloaded in CI without a checksum, in a job with an OIDC token | Medium | Pinned SHA-256, checked before extracting |
-| Cloud Shell setup ran the latest uv installer | Low | A fixed uv release |
 | The state bucket kept every old state, each holding the secrets | Low | Public access prevention, and only the last 5 old versions are kept |
 
 Checked and fine: the owner code is compared in constant time and must be at least 20

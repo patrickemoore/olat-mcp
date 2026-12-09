@@ -39,9 +39,6 @@ jobs:
         run: uv run ruff format --check --diff
       - name: Mypy
         run: uv run mypy
-      - name: Shell scripts
-        # shellcheck is preinstalled on ubuntu-latest.
-        run: shellcheck scripts/*.sh
       - name: File and function length
         run: uv run python scripts/check_size.py
       - name: Dead code
