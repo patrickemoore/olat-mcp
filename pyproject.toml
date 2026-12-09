@@ -63,6 +63,8 @@ ignore = [
     "INP001",  # tests/ is not a package
 ]
 
+"scripts/**" = ["INP001"] # standalone scripts, not a package
+
 [tool.ruff.lint.pydocstyle]
 convention = "google"
 
@@ -74,7 +76,7 @@ strict = true
 python_version = "3.12"
 warn_unreachable = true
 enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
-files = ["src", "tests"]
+files = ["src", "tests", "scripts"]
 
 [tool.pytest.ini_options]
 addopts = ["-ra", "--strict-markers", "--strict-config", "-m", "not live"]
