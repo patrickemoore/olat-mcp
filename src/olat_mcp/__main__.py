@@ -6,7 +6,7 @@ import argparse
 import sys
 
 from olat_mcp import __version__
-from olat_mcp.cli import login, setup
+from olat_mcp.cli import login, serve, setup
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -27,10 +27,13 @@ def _parser() -> argparse.ArgumentParser:
     setup.add_arguments(
         commands.add_parser("setup", help="deploy your own instance to Google Cloud")
     )
+    serve.add_parser(commands)
     return parser
 
 
 def _run(args: argparse.Namespace) -> int:
+    if args.command == "serve":
+        return serve.run(args)
     if args.command == "login":
         return login.login(args.to, args.timeout)
     if args.command == "setup":

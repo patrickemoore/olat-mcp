@@ -15,6 +15,7 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
+    "fastmcp>=4.2.7",
     "httpx>=0.29.0",
     "keyring>=25.7.0",
     "selectolax>=1.0.2",
@@ -33,6 +34,7 @@ cloud = [
     "google-auth>=2.63.4",
     "google-cloud-firestore>=2.34.2",
     "mcp>=2.3.0",
+    "pyjwt[crypto]>=2.15.1",
     "starlette>=1.10.0",
 ]
 login = [

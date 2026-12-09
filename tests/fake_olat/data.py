@@ -1,0 +1,30 @@
+"""Ids, URLs and file contents of the fake student account. All of it is made up."""
+
+from __future__ import annotations
+
+BASE = "https://lms.uzh.ch"
+HOME_ID = "4242"
+USER, TOKEN = "ada-example", "test-token"
+RSS_URL = f"{BASE}/rss/personal/{USER}/{TOKEN}/olat.rss"
+ICAL_URL = f"{BASE}/ical/user/{USER}/{TOKEN}.ics"
+
+# The session cookie the store starts with, and the one every page refreshes it to.
+SESSION_COOKIE, FRESH_COOKIE = "test-session", "test-session-2"
+
+COURSE, OTHER_COURSE, FINISHED_COURSE = "1001", "1002", "1003"
+# Menu of COURSE: 10 root > 11 page, 12 structure (> 21, 22 collapsed), 13 folder, 14 forum.
+ROOT, PAGE, PROJECT, FOLDER, FORUM = "10", "11", "12", "13", "14"
+PROJECT_CHILDREN = ("21", "22")
+
+PAGE_SRC = "/m/0a1b2c3d/page.html"  # the single page shown in an iframe by node PAGE
+SUBFOLDER = "Slides"
+# Folder forms by action: their CSRF token and the download link each row hands out.
+DOWNLOADS = {
+    "/auth/1:2:4:ofo_200:fid/": ("csrf-folder", {"1": "/m/dl-sheet1/"}),
+    "/auth/1:2:4:ofo_210:fid/": ("csrf-subfolder", {"0": "/m/dl-intro/"}),
+}
+FILES = {
+    "/m/dl-sheet1/": b"%PDF-1.4 example exercise sheet 1\n",
+    "/m/dl-intro/": b"%PDF-1.4 example introduction slides\n",
+}
+THREAD_URL = f"{BASE}/auth/RepositoryEntry/{COURSE}/CourseNode/{FORUM}/Message/"

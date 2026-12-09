@@ -13,8 +13,8 @@ You can run it on your own computer, or as your own small service on Google Clou
 also works from your phone while your computer is off. Either way it is yours alone: there
 is no shared server, and it costs nothing to run for one student.
 
-**Status:** early development. The OLAT client works against lms.uzh.ch; the MCP tools,
-sign-in command and cloud deployment are being built. See [Roadmap](#roadmap).
+**Status:** early development. The OLAT client, the `olat-mcp login` sign-in and the
+OpenTofu deployment exist; the MCP server and its tools are being built. See [Roadmap](#roadmap).
 
 This is a personal project by a UZH student. It is not affiliated with or endorsed by the
 University of Zurich or frentix.
@@ -41,8 +41,8 @@ Version 1 is read-only. These are the tools an MCP client gets:
 | `course_tree` | A course's menu as a tree of nodes with ids, titles and types |
 | `read_node` | The text of a page, info or news node, as Markdown |
 | `list_folder` | Files and subfolders in a folder node, with size, type and dates |
-| `download_file` | Saves a file locally; in the cloud, returns extracted text or a link instead |
-| `whats_new` | New files, forum posts and news since the last check |
+| `download_file` | Saves a file to `~/Downloads/OLAT`; only offered when it runs on your computer |
+| `whats_new` | New files, forum posts and news from your subscriptions, optionally since a time |
 | `forum_threads`, `read_thread` | Forum thread lists and posts |
 
 Courses can be named by key or by a rough title ("ATAI"). Every result includes a link back
@@ -294,8 +294,10 @@ Secret Manager; issued tokens are encrypted and self-contained, so nothing else 
 
 **Keep-alive instead of re-login.** OLAT ends idle sessions after a couple of hours. A Cloud
 Scheduler job sends one light authenticated request every 15 minutes, so a session lasts as
-long as OLAT allows. There is deliberately no automatic re-login on the server, since that
-would mean storing edu-ID credentials.
+long as OLAT allows. The service is public at the network level, so the `/keepalive` route
+checks the scheduler's Google-signed OIDC token (signature, audience and service account)
+itself, and answers 503 once the OLAT session is gone. There is deliberately no automatic
+re-login on the server, since that would mean storing edu-ID credentials.
 
 **An owner code instead of a third-party sign-in.** Claude's custom connectors need OAuth.
 Instead of asking every student to register an OAuth app with GitHub or Google, the instance
@@ -430,16 +432,17 @@ container on a small VPS costs about EUR 6 a month.
 
 1. OLAT client: courses, course tree, node text, folders, downloads, forums, feeds,
    keep-alive. Done.
-2. Local MCP server over stdio, `olat-mcp login`, WebDAV fast path.
+2. Sign-in: `olat-mcp login` and `logout`, locally or into your own Firestore. Done.
 3. Cloud deployment: Cloud Run, Firestore, Secret Manager, Scheduler and budget alert in
-   OpenTofu; owner-code sign-in for the connector.
-4. Self-host kit: Cloud Shell button and `olat-mcp setup`, pre-filled connector link, tested
+   OpenTofu. Done.
+4. MCP server: the tools above over stdio and HTTP, owner-code sign-in for the connector,
+   WebDAV fast path.
+5. Self-host kit: Cloud Shell button and `olat-mcp setup`, pre-filled connector link, tested
    by a second student.
-5. Releases on GitHub Container Registry, PyPI and the MCP Registry.
+6. Releases on GitHub Container Registry, PyPI and the MCP Registry.
 
 Open questions being measured along the way: OLAT's real idle timeout and absolute session
-lifetime at UZH, and whether
-lms.uzh.ch serves requests from Google Cloud's Zurich region.
+lifetime at UZH, and whether lms.uzh.ch serves requests from Google Cloud's Zurich region.
 
 ## Development
 
@@ -470,8 +473,18 @@ Dependabot keeps actions, Python packages, the base image and the Google provide
 Every push to `main` and every version tag publishes the container image to
 `ghcr.io/patrickemoore/olat-mcp`.
 
-Tests never contact lms.uzh.ch. Tests that need a real signed-in session are marked `live`,
-are skipped by default, and can be run locally with `uv run pytest -m live`.
+Tests never contact lms.uzh.ch. End-to-end tests in `tests/e2e/` run the real client
+against a fake lms.uzh.ch (`tests/fake_olat/`) that mimics one student account: the
+`window.name` reload page, course menus with collapsed branches, folder downloads, forum
+threads and the personal feeds. Its pages are synthetic, with made-up names and ids, so no
+personal data ends up in this public repository. The fake site fails a test on any request
+the real client should never send, such as a GET to a component URL or an event off the
+read-only allow-list.
+
+Tests that need a real signed-in session are marked `live`, are skipped by default, and can
+be run locally with `uv run pytest -m live`. `scripts/live_smoke.py` runs every client call
+once against your own account (the session from `olat-mcp login`, or a `JSESSIONID` in
+`OLAT_JSESSIONID`) and prints a short report to compare with what the browser shows.
 
 ## License
 

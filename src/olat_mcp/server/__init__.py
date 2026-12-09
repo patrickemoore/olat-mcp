@@ -1,1 +1,1 @@
-"""The MCP server that exposes the OLAT client as tools."""
+"""The MCP server: read-only OLAT tools, run over stdio locally or HTTP on Cloud Run."""
