@@ -17,21 +17,10 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 ALL_TOOLS = {
-    "list_courses",
-    "course_tree",
-    "read_file",
-    "read_node",
-    "list_folder",
-    "download_file",
-    "forum_threads",
-    "read_thread",
-    "whats_new",
-    "deadlines",
-    "grades",
-    "session_status",
-    "search",
-    "fetch",
-}
+    "list_courses", "course_tree", "read_file", "read_node", "list_folder", "download_file",
+    "forum_threads", "read_thread", "whats_new", "deadlines", "grades", "session_status",
+    "changes", "search", "fetch",
+}  # fmt: skip
 
 
 @pytest.fixture

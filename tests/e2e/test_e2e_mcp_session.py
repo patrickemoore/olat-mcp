@@ -19,6 +19,7 @@ CALLS: list[tuple[str, dict[str, object]]] = [
     ("whats_new", {}),
     ("deadlines", {}),
     ("grades", {"course": "Algorithms"}),
+    ("changes", {}),
 ]
 
 
