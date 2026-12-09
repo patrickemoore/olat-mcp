@@ -74,6 +74,12 @@ The calendar and subscription feeds use their own tokens, so calendar entries an
 
 These are the decisions the code is built around, and why.
 
+**What changed, and since when.** OLAT's subscription feed has no dates, and folders show no
+dates either. Forum threads do, so `changes` uses those. For files and menu entries it keeps
+the date it first saw each one, as a 16-character hash of the name, never the name itself:
+in `~/.olat-mcp/seen.json` locally, or one Firestore document on Cloud Run. Anything that was
+already there on the first run has no date, which the result says with `tracking_since`.
+
 **Web session over plain HTTP, no browser.** OLAT's REST API (`/restapi/`) returns 403 to
 students, on and off the UZH network, so it is not an option. The web UI works from anywhere
 with a session cookie, and course nodes have stable deep links

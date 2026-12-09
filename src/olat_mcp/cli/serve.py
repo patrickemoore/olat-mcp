@@ -25,7 +25,11 @@ def run(args: argparse.Namespace) -> int:
     from olat_mcp.server.app import build_server  # noqa: PLC0415
     from olat_mcp.server.session import OlatSession  # noqa: PLC0415
     from olat_mcp.storage.keychain import KeychainSessionStore  # noqa: PLC0415 - keeps --version fast
+    from olat_mcp.storage.seen import FileSeenStore  # noqa: PLC0415
 
     downloads = Path.home() / "Downloads" / "OLAT"
-    build_server(OlatSession(KeychainSessionStore), download_dir=downloads).run(show_banner=False)
+    server = build_server(
+        OlatSession(KeychainSessionStore), download_dir=downloads, seen=FileSeenStore()
+    )
+    server.run(show_banner=False)
     return 0

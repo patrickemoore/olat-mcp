@@ -20,6 +20,7 @@ TOOLS = {
     "deadlines",
     "grades",
     "session_status",
+    "changes",
     "search",
     "fetch",
 }
