@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from typing import Any
 
@@ -12,6 +13,7 @@ from olat_mcp.client.events import ComponentEvent, FormEvent, assert_read_only
 
 _CSRF = re.compile(r"'_csrf','([^']+)'")
 _REDRAW, _REDIRECT = 2, 5  # OLAT's AJAX command codes
+_WRAPPED = re.compile(r"var r\s*=\s*")  # commands inside an HTML page: ``invoke(){var r = {...}``
 
 
 def event_request(page_html: str, event: FormEvent | ComponentEvent) -> tuple[str, dict[str, str]]:
@@ -59,3 +61,20 @@ def command_redirect(commands: dict[str, Any]) -> str | None:
         if cmd.get("cmd") == _REDIRECT and cmd.get("cda", {}).get("rurl"):
             return str(cmd["cda"]["rurl"])
     return None
+
+
+def parse_commands(body: str) -> dict[str, Any]:
+    """OLAT's AJAX commands from an event answer: plain JSON, or wrapped in a small HTML page.
+
+    lms.uzh.ch answers events from outside its own page scripts with the wrapped form.
+    """
+    stripped, wrapped = body.lstrip(), _WRAPPED.search(body)
+    start = len(body) - len(stripped) if stripped.startswith("{") else wrapped and wrapped.end()
+    try:
+        commands = json.JSONDecoder().raw_decode(body, start)[0] if start is not None else None
+    except json.JSONDecodeError:
+        commands = None
+    if not isinstance(commands, dict):
+        msg = "OLAT did not answer the event with AJAX commands"
+        raise OlatError(msg)
+    return commands

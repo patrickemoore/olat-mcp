@@ -16,6 +16,8 @@ if TYPE_CHECKING:
     import respx
 
 _FORM_FIELDS = {"_csrf", "dispatchuri", "dispatchevent"}
+# lms.uzh.ch answers events posted without its page scripts with the commands in a tiny page.
+_WRAP = "<html><script>function invoke(){{var r = {};if (parent!=self){{}}}}</script></html>"
 _REFRESH = {"Set-Cookie": f"JSESSIONID={FRESH_COOKIE}; Path=/; Secure; HttpOnly"}
 
 
@@ -83,4 +85,5 @@ class FakeOlat:
         csrf, answer = EVENTS.get((target, name), ("", None))
         if answer is None or not csrf or form.get("_csrf") != csrf:
             return None
-        return answer(value)
+        response = answer(value)
+        return response and httpx.Response(200, text=_WRAP.format(response.text))
