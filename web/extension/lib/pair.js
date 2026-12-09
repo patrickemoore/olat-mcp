@@ -19,7 +19,8 @@ export function pairWith(api, run) {
     }
     await api.storage.local.set({ pairing: { instance, code: message.code } });
     const result = await run();
-    const hint = result.state === "connected" ? "" : ` ${MESSAGES["signed-out"]}`;
+    const plain = result.state === "connected" || result.state === "signed-out";
+    const hint = plain ? "" : ` ${MESSAGES["signed-out"]}`;
     return {
       installed: true,
       connected: result.state === "connected",
