@@ -19,6 +19,8 @@ OpenTofu deployment exist; the MCP server and its tools are being built. See [Ro
 This is a personal project by a UZH student. It is not affiliated with or endorsed by the
 University of Zurich or frentix.
 
+<!-- mcp-name: io.github.patrickemoore/olat-mcp -->
+
 ## Contents
 
 - [What it can do](#what-it-can-do)
@@ -342,13 +344,16 @@ automatically and never asks you to connect to the VPN. The cloud version doesn'
 what you ask for; no crawling. Course material is never shared between users, since some
 courses forbid redistribution.
 
-**Published as packages, not as a service.** Releases will go to the official
+**Published as packages, not as a service.** A version tag publishes the package to PyPI
+(trusted publishing, no stored token) and lists it in the official
 [MCP Registry](https://registry.modelcontextprotocol.io) as
-`io.github.patrickemoore/olat-mcp`, pointing at a container image on GitHub Container
-Registry and a PyPI package for local use. There is no shared server URL to list. This tool
-is not in Anthropic's Claude connector directory: the directory requires listed servers to
-call only endpoints their author owns or controls, and this one calls OLAT, which belongs to
-UZH.
+`io.github.patrickemoore/olat-mcp`, for local use with `uvx olat-mcp serve`. Both jobs wait
+for every CI check, including the end-to-end tests. The container image on GitHub Container
+Registry is what your own Cloud Run deployment pulls; it is not listed in the registry,
+because it needs your Google Cloud project to run. There is no shared server URL to list.
+This tool is not in Anthropic's Claude connector directory: the directory requires listed
+servers to call only endpoints their author owns or controls, and this one calls OLAT,
+which belongs to UZH.
 
 ## Security and privacy
 
