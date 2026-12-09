@@ -16,7 +16,7 @@ OLAT session. For one student it costs nothing.
 
 Read-only. Early development. A personal project, not affiliated with UZH or frentix.
 
-![Architecture: MCP clients talk to olat-mcp on your computer or on Cloud Run, which reads lms.uzh.ch](docs/architecture.png)
+![Architecture: MCP clients talk to olat-mcp on your computer or on Cloud Run, which reads lms.uzh.ch](docs/architecture.svg)
 
 ## What it does
 
