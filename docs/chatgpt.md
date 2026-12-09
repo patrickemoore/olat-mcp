@@ -52,3 +52,8 @@ Sources (December 2026): OpenAI's [Building MCP servers](https://developers.open
   and `fetch` take one string each and return OpenAI's shapes as JSON text and structured
   content, and that every tool carries `readOnlyHint`.
 - `tests/e2e/test_e2e_research.py` runs `search` and `fetch` against the fake lms.uzh.ch.
+- `tests/server/hosted/test_chatgpt_oauth.py` connects to the hosted server the way
+  ChatGPT does: from the 401 to the protected resource and authorization server metadata,
+  dynamic registration with each of ChatGPT's redirect URIs, PKCE with `resource`, the
+  owner-code page, the token and refresh calls, then `initialize` and `tools/list` with
+  the token, and a forged token answered with a 401 that points back to sign-in.
