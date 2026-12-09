@@ -15,9 +15,13 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
+    "cryptography>=51.0.1",
+    "fastmcp>=4.2.7",
     "httpx>=0.29.0",
     "keyring>=25.7.0",
+    "pyjwt[crypto]>=2.15.1",
     "selectolax>=1.0.2",
+    "starlette>=1.10.0",
 ]
 
 [project.urls]
@@ -25,6 +29,11 @@ Repository = "https://github.com/patrickemoore/olat-mcp"
 
 [project.scripts]
 olat-mcp = "olat_mcp.__main__:main"
+
+[project.optional-dependencies]
+cloud = [
+    "py-key-value-aio[firestore]>=0.5.0",
+]
 
 [dependency-groups]
 dev = [
