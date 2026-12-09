@@ -9,10 +9,10 @@ from __future__ import annotations
 
 import asyncio
 import getpass
-import os
 import sys
 from typing import TYPE_CHECKING
 
+from olat_mcp.cli import owner_code as code
 from olat_mcp.client.auth.browser import capture_session
 from olat_mcp.client.auth.verify import verify
 from olat_mcp.storage import remote
@@ -22,8 +22,6 @@ if TYPE_CHECKING:
 
     from olat_mcp.client.session import SessionState, SessionStore
 
-OWNER_CODE_ENV = "OLAT_MCP_OWNER_CODE"
-PROMPT = "Owner code (printed by olat-mcp setup): "
 ATTEMPTS = 3
 
 
@@ -39,8 +37,7 @@ def open_store(to: str | None) -> tuple[SessionStore, str]:
 
         return KeychainSessionStore(), "this computer's keychain"
     url = remote.service_url(to)
-    owner_code = os.environ.get(OWNER_CODE_ENV) or getpass.getpass(PROMPT)
-    return remote.RemoteSessionStore(url, owner_code), f"your instance at {url}"
+    return remote.RemoteSessionStore(url, code.owner_code(url)), f"your instance at {url}"
 
 
 def with_retries(store: SessionStore, use: Callable[[SessionStore], None]) -> None:
@@ -52,7 +49,7 @@ def with_retries(store: SessionStore, use: Callable[[SessionStore], None]) -> No
             if not isinstance(store, remote.RemoteSessionStore):
                 raise
             sys.stderr.write("That owner code is wrong. Enter it again.\n")
-            store.owner_code = getpass.getpass(PROMPT)
+            store.owner_code = getpass.getpass(code.PROMPT)
         else:
             return
     use(store)
