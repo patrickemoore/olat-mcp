@@ -1,0 +1,11 @@
+// The Worker each student deploys with the "Deploy to Cloudflare" button.
+// The KV namespace has no id on purpose: the deploy provisions one in the student's account.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "olat-mcp",
+  "main": "src/hosts/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "kv_namespaces": [{ "binding": "OLAT_MCP_KV" }],
+  "triggers": { "crons": ["*/10 * * * *"] },
+  "observability": { "enabled": true }
+}
