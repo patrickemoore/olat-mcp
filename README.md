@@ -63,15 +63,19 @@ The quickest setup. It only works while your computer is on.
 
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/). On Windows:
    `powershell -c "irm https://astral.sh/uv/install.ps1 | iex"`.
-2. Install olat-mcp:
+2. Install olat-mcp with the sign-in helper:
    ```sh
-   uv tool install git+https://github.com/patrickemoore/olat-mcp
+   uv tool install "olat-mcp[login] @ git+https://github.com/patrickemoore/olat-mcp"
    ```
-3. Sign in once. A browser window opens on lms.uzh.ch; sign in with edu-ID as usual. The
-   OLAT session is saved in your operating system's credential store.
+3. Sign in once. A browser window (Edge or Chrome, whichever you have) opens on
+   lms.uzh.ch; sign in with edu-ID as usual. The session is saved in your operating
+   system's credential store.
    ```sh
    olat-mcp login
    ```
+   If neither browser is installed, run
+   `uv tool run --from "olat-mcp[login] @ git+https://github.com/patrickemoore/olat-mcp" playwright install chromium`
+   once and try again.
 4. Add the server to your MCP client. For Claude Desktop, open Settings, Developer, Edit
    Config, and add:
    ```json
@@ -83,7 +87,8 @@ The quickest setup. It only works while your computer is on.
    ```
 5. Restart the client and ask something like "what's new in my OLAT courses?".
 
-When OLAT signs you out, run `olat-mcp login` again.
+When OLAT signs you out, run `olat-mcp login` again. `olat-mcp logout` deletes the stored
+session.
 
 ### Option 2: run it in your own Google Cloud project
 
@@ -122,11 +127,14 @@ minutes.
    tofu init
    tofu apply
    ```
-5. Sign in to OLAT once from your computer. This stores your OLAT session, encrypted, in
-   your project:
+5. Sign in to OLAT once from your computer. A browser opens as above; afterwards your OLAT
+   session is stored, encrypted, in your project's Firestore, using the Google credentials
+   you deployed with:
    ```sh
+   uv tool install "olat-mcp[login,cloud] @ git+https://github.com/patrickemoore/olat-mcp"
    olat-mcp login --project $(tofu output -raw project_id)
    ```
+   `olat-mcp logout --project ...` deletes it again.
 6. Add your instance to your MCP client and sign in with GitHub when asked. Other clients
    take `tofu output -raw mcp_url`. For Claude, open the link that
    `tofu output -raw claude_connector_link` prints.
@@ -191,7 +199,7 @@ MCP and the server without OLAT:
 | `olat_mcp.client` | OLAT client: `httpx` session, request pacing, HTML parsing with `selectolax`, calendar and RSS feeds |
 | `olat_mcp.storage` | Loads and saves the session cookie: OS keyring locally, Fernet-encrypted Firestore in the cloud |
 | `olat_mcp.server` | FastMCP tools over stdio or HTTP; GitHub sign-in and an allowlist of one login in the cloud |
-| `olat_mcp.cli` | `olat-mcp login`, `serve`, `--version` |
+| `olat_mcp.cli` | `olat-mcp login`, `logout`, `serve`, `--version` |
 
 Tests mirror this layout under `tests/`.
 
@@ -216,9 +224,10 @@ sequenceDiagram
     You->>EduID: password, MFA if asked
     EduID->>OLAT: SAML assertion
     OLAT-->>Browser: OLAT session cookie
-    CLI->>Browser: read the lms.uzh.ch cookie only
-    CLI->>Store: save it (encrypted in the cloud)
+    CLI->>Browser: read the lms.uzh.ch cookies only
     CLI->>Browser: close, discard the profile
+    CLI->>OLAT: check the session works without a browser
+    CLI->>Store: save it (encrypted in the cloud)
 ```
 
 ### Answering a request
@@ -307,6 +316,18 @@ would mean storing edu-ID credentials.
 **GitHub sign-in for the connector.** Claude's custom connectors use OAuth. FastMCP's GitHub
 provider gives that for free, and an allowlist of exactly one GitHub login means only you can
 use your instance, even if someone finds its URL.
+
+**Sign-in in your own browser, and only the OLAT session leaves it.** `olat-mcp login`
+opens Edge or Chrome (Playwright, falling back to its own Chromium) on lms.uzh.ch in a
+fresh, throw-away profile. You sign in with edu-ID there, MFA included; the program never
+sees your password or codes. Once OLAT shows a signed-in page, it copies out only the
+cookies for `lms.uzh.ch`, closes the browser, and with it discards every edu-ID cookie. It
+then checks that the session works from plain HTTP before storing it. Locally it goes to
+the keychain. With `--project` it is Fernet-encrypted and written to one Firestore document
+in your own Google Cloud project, using your own `gcloud` credentials; the key is in Secret
+Manager, readable only by you and your Cloud Run service. So the public service has no
+upload endpoint at all. Playwright and the Google libraries are optional extras (`login`,
+`cloud`), so the server image does not carry a browser driver.
 
 **WebDAV when available.** On the UZH network or VPN, OLAT's WebDAV endpoint is faster for
 folder listings and downloads if you have set a WebDAV password. The local server detects it
@@ -427,7 +448,7 @@ lms.uzh.ch serves requests from Google Cloud's Zurich region.
 Requires [uv](https://docs.astral.sh/uv/) and Python 3.12 or newer.
 
 ```sh
-uv sync
+uv sync --all-extras
 uv run ruff check
 uv run ruff format --check
 uv run mypy
