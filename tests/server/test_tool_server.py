@@ -25,6 +25,8 @@ ALL_TOOLS = {
     "forum_threads",
     "read_thread",
     "whats_new",
+    "search",
+    "fetch",
 }
 
 

@@ -6,7 +6,7 @@
 
 An [MCP](https://modelcontextprotocol.io) server for OLAT at the University of Zurich
 ([lms.uzh.ch](https://lms.uzh.ch), which runs OpenOLAT). It lets an AI assistant such as
-Claude list your courses, browse course menus, read pages, forums and folders, download
+Claude or ChatGPT list your courses, browse course menus, read pages, forums and folders, download
 files and tell you what changed since you last looked, using your own OLAT session.
 
 You can run it on your own computer, or as your own small service on Google Cloud so it
@@ -44,10 +44,11 @@ Version 1 is read-only. These are the tools an MCP client gets:
 | `download_file` | Saves a file to `~/Downloads/OLAT`; only offered when it runs on your computer |
 | `whats_new` | New files, forum posts and news from your subscriptions, optionally since a time |
 | `forum_threads`, `read_thread` | Forum thread lists and posts |
+| `search`, `fetch` | Courses and pages whose titles match some words, and the full text of one; the pair ChatGPT's deep research uses |
 
 Courses can be named by key or by a rough title ("ATAI"). Every result includes a link back
 to the OLAT page, so you can check the source. A `calendar` tool backed by OLAT's calendar
-feed is planned for 1.1.
+feed is planned for 1.1. To use it from ChatGPT, see [docs/chatgpt.md](docs/chatgpt.md).
 
 ## Getting started
 
