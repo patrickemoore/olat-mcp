@@ -2,40 +2,32 @@ from __future__ import annotations
 
 import keyring
 import pytest
-from cryptography.fernet import Fernet
+from helpers import fake_sign_in
 
 from olat_mcp.cli import login
 from olat_mcp.client.session import Cookie, SessionState
-from olat_mcp.storage import firestore
 from olat_mcp.storage.keychain import KeychainSessionStore
 from olat_mcp.storage.memory import MemorySessionStore
+from olat_mcp.storage.remote import RemoteSessionStore
 
 STATE = SessionState([Cookie("JSESSIONID", "abc")], window_id="7")
+URL = "https://olat-mcp-1.europe-west6.run.app"
 
 
 @pytest.fixture
 def memory(monkeypatch: pytest.MonkeyPatch) -> MemorySessionStore:
     store = MemorySessionStore()
-    monkeypatch.setattr(login, "open_store", lambda project: (store, f"store for {project}"))
+    monkeypatch.setattr(login, "open_store", lambda to: (store, f"store for {to}"))
     return store
 
 
 def test_login_saves_the_verified_session(
     monkeypatch: pytest.MonkeyPatch, memory: MemorySessionStore, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    async def capture(wait_seconds: float) -> SessionState:
-        assert wait_seconds == 30
-        return SessionState([Cookie("JSESSIONID", "raw")])
-
-    async def verify(state: SessionState) -> SessionState:
-        assert state.cookies[0].value == "raw"
-        return STATE
-
-    monkeypatch.setattr(login, "capture_session", capture)
-    monkeypatch.setattr(login, "verify", verify)
-    assert login.login("p", 30) == 0
+    fake_sign_in(monkeypatch)
+    assert login.login("u", 30) == 0
     assert memory.load() == STATE
-    assert "saved to store for p" in capsys.readouterr().err
+    assert "saved to store for u" in capsys.readouterr().err
 
 
 def test_logout(memory: MemorySessionStore, capsys: pytest.CaptureFixture[str]) -> None:
@@ -52,18 +44,11 @@ def test_open_store_defaults_to_the_keychain(monkeypatch: pytest.MonkeyPatch) ->
     assert "keychain" in where
 
 
-def test_open_store_uses_the_students_project(monkeypatch: pytest.MonkeyPatch) -> None:
-    key = Fernet.generate_key().decode()
-    built: list[tuple[str, str | None, object]] = []
-
-    class Store:
-        def __init__(self, k: str, *, project: str | None, credentials: object) -> None:
-            built.append((k, project, credentials))
-
-    monkeypatch.setattr(firestore, "user_credentials", lambda project: f"creds:{project}")
-    monkeypatch.setattr(firestore, "fetch_session_key", lambda _project, _creds: key)
-    monkeypatch.setattr(firestore, "FirestoreSessionStore", Store)
-    store, where = login.open_store("my-proj")
-    assert isinstance(store, Store)
-    assert built == [(key, "my-proj", "creds:my-proj")]
-    assert where == "Firestore in my-proj, encrypted"
+def test_open_store_takes_the_owner_code_from_the_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(login.OWNER_CODE_ENV, "from-env")
+    store, where = login.open_store(URL + "/mcp")
+    assert isinstance(store, RemoteSessionStore)
+    assert (store.url, store.owner_code) == (URL, "from-env")
+    assert where == f"your instance at {URL}"

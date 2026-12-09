@@ -19,3 +19,6 @@ htmlcov/
 *.tfvars
 !example.tfvars
 .terraform.lock.hcl.bak
+# The setup wizard writes its GCS backend here at run time.
+*_override.tf
+*_override.tf.json

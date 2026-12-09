@@ -34,8 +34,16 @@ resource "google_secret_manager_secret_version" "session_key" {
   secret_data = replace(replace(random_bytes.session_key.base64, "+", "-"), "/", "_")
 }
 
-resource "google_secret_manager_secret" "github_client_secret" {
-  secret_id = "${local.name}-github-client-secret"
+# Proves to the app's own OAuth consent page that the person adding a connector
+# is you: anyone can reach the public URL, only you know this code. No special
+# characters so it pastes cleanly from a terminal.
+resource "random_password" "owner_code" {
+  length  = 32
+  special = false
+}
+
+resource "google_secret_manager_secret" "owner_code" {
+  secret_id = "${local.name}-owner-code"
 
   replication {
     user_managed {
@@ -48,8 +56,7 @@ resource "google_secret_manager_secret" "github_client_secret" {
   depends_on = [google_project_service.this]
 }
 
-resource "google_secret_manager_secret_version" "github_client_secret" {
-  secret                 = google_secret_manager_secret.github_client_secret.id
-  secret_data_wo         = var.github_client_secret
-  secret_data_wo_version = var.github_client_secret_version
+resource "google_secret_manager_secret_version" "owner_code" {
+  secret      = google_secret_manager_secret.owner_code.id
+  secret_data = random_password.owner_code.result
 }

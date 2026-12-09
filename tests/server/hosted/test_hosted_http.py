@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import httpx
 import pytest
 from hosted_env import BASE, SETTINGS, StaticKeys, oidc
-from key_value.aio.stores.memory import MemoryStore
+from owner_fakes import FakeFirestore
 
 from olat_mcp.server.hosted import build_hosted_server
 from olat_mcp.server.hosted.keepalive import GOOGLE_CERTS, KeepAlive
@@ -14,6 +14,8 @@ from olat_mcp.storage.memory import MemorySessionStore
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
+
+FAKE_DB: Any = FakeFirestore()
 
 
 class FakeSession(OlatSession):
@@ -34,7 +36,7 @@ def olat() -> FakeSession:
 
 @pytest.fixture
 async def http(olat: FakeSession) -> AsyncIterator[httpx.AsyncClient]:
-    server = build_hosted_server(SETTINGS, olat, MemoryStore(), jwks=StaticKeys())
+    server = build_hosted_server(SETTINGS, olat, MemorySessionStore(), FAKE_DB, jwks=StaticKeys())
     app = server.http_app(path="/mcp", stateless_http=True)
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=BASE) as client:
         yield client
