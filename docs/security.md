@@ -12,6 +12,8 @@ What is stored, where, and who can read it:
 | Calendar and RSS feed tokens | Same as the session cookie | Same as the session cookie |
 | Owner code, session encryption key | Secret Manager in your project, and the OpenTofu state in your own bucket | Readable only by the service's account and you |
 | Course pages and files | Not stored in the cloud | Streamed through; a short in-memory cache only |
+| Google access token (setup page) | Your browser tab, and the record of one Cloud Build job in your project | Expires within an hour; the build record is visible only to you |
+| Instance address and owner code (extension) | The extension's local storage on your computer | Only the extension reads it; it sends the code only to that instance |
 
 Threats considered, and how they are handled:
 
@@ -22,6 +24,9 @@ Threats considered, and how they are handled:
 | The session cookie leaks anyway | It only works for OLAT, expires when OLAT ends the session, and can be revoked by signing out of OLAT |
 | Prompt injection in course pages, files or forum posts | The server instructions and tool descriptions mark OLAT text as untrusted; forum post bodies are quoted so one post can't pose as another; there are no write tools to abuse |
 | Hostile files in a course folder | Size caps per file, per Office part, on the total size and number of slides or sheets, and on PDF pages; text is pulled out in linear time, without an XML parser |
+| A web page tries to use the extension | Only the setup page may message it (`externally_connectable`); it accepts only an `https://` origin as the instance, and reads no site's cookies but lms.uzh.ch's |
+| A web page calls `/session` or `/pair` from a browser | Both answer CORS, but need the owner code as a bearer token; no cookie authenticates them |
+| A signed-out cookie replaces a working session | `/session` checks every pushed session with OLAT first and answers 422 if OLAT has signed it out |
 | A bug or abuse runs up costs | Maximum of one instance; at 5 in your billing currency the service unlinks billing from its project (see [cost](cost.md)) |
 | Course material ends up in this repository | Test fixtures are synthetic HTML; tests never contact lms.uzh.ch |
 | Leaked secrets in the repository | Nothing secret is committed; CI deploys without key files |

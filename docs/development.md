@@ -40,6 +40,11 @@ Tests never contact lms.uzh.ch. They run in three layers, all in CI:
   session expiry. Its pages are synthetic, with made-up names and ids, so no personal data
   ends up in this public repository. It fails a test on any request the client should never
   send, such as a GET to a component URL or an event off the read-only allow-list.
+- **Setup page and extension** (`web/`, `tests/web/`): Biome, strict TypeScript checks and
+  `node --test` with 90% coverage, then Playwright drives the page and the unpacked
+  extension in headless Chromium against faked Google APIs. Run them with
+  `cd web && npm ci && npm run check` and `uv run pytest -m browser tests/web`. See
+  [setup without a terminal](no-terminal.md).
 - **Container smoke test** (`scripts/container_smoke.py`) starts the built image and checks
   that `/mcp` asks for a token, that the metadata it points to answers, and that
   `/keepalive` refuses unauthenticated calls.

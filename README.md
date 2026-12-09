@@ -47,7 +47,8 @@ cookie, like a browser would. It only fetches stable links, one request at a tim
 
 ## Setup
 
-You need a UZH edu-ID and [uv](https://docs.astral.sh/uv/getting-started/installation/)
+You need a UZH edu-ID. The terminal setups also need
+[uv](https://docs.astral.sh/uv/getting-started/installation/)
 (on Windows: `powershell -c "irm https://astral.sh/uv/install.ps1 | iex"`).
 
 ### On your computer
@@ -67,6 +68,13 @@ You need a UZH edu-ID and [uv](https://docs.astral.sh/uv/getting-started/install
 4. Restart Claude Desktop.
 
 When OLAT signs you out, run `olat-mcp login` again.
+
+### Without a terminal (preview)
+
+Open the [setup page](https://patrickemoore.github.io/olat-mcp/), add its browser extension,
+sign in with Google and click Add to Claude. It creates the same Google Cloud instance as the
+steps below, and the extension signs it in to OLAT whenever you sign in to lms.uzh.ch. How it
+works and what is still pending: [docs/no-terminal.md](docs/no-terminal.md).
 
 ### On Google Cloud (works with your computer off)
 
@@ -105,7 +113,8 @@ with a link. If it says the session has expired, sign in again.
 
 Details: [security and UZH rules](docs/security.md), [cost](docs/cost.md),
 [design decisions](docs/design.md), [development and live verification](docs/development.md),
-[alternatives and why this exists](docs/alternatives.md).
+[alternatives and why this exists](docs/alternatives.md),
+[setup without a terminal](docs/no-terminal.md).
 
 ## Disclaimer
 
