@@ -2,19 +2,25 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
 import respx
 from fake_olat import BASE, SESSION_COOKIE, FakeOlat
+from fastmcp import Client
+from fastmcp.client.transports import FastMCPTransport
 
 from olat_mcp.client import Cookie, OlatClient, SessionState
+from olat_mcp.server.app import build_server
+from olat_mcp.server.session import OlatSession
 from olat_mcp.storage.memory import MemorySessionStore
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Iterator
+    from pathlib import Path
 
 type SiteClient = tuple[FakeOlat, OlatClient]
+type McpClient = Client[FastMCPTransport]
 
 
 @pytest.fixture
@@ -37,3 +43,22 @@ async def olat_site(site: FakeOlat, site_store: MemorySessionStore) -> AsyncIter
     """The fake site and a client signed in to it."""
     async with OlatClient(site_store, min_interval=0) as client:
         yield site, client
+
+
+@pytest.fixture
+async def mcp(
+    site: FakeOlat,  # noqa: ARG001 - routes all HTTP to the fake site
+    site_store: MemorySessionStore,
+    tmp_path: Path,
+) -> AsyncIterator[McpClient]:
+    """An MCP client talking in memory to the real server, which uses the fake site."""
+    session = OlatSession(lambda: site_store, min_interval=0)
+    async with Client(build_server(session, download_dir=tmp_path / "downloads")) as client:
+        yield client
+
+
+async def call(client: McpClient, tool: str, **args: object) -> Any:  # noqa: ANN401 - JSON
+    """Call ``tool`` over MCP and return its structured result, unwrapped from ``result``."""
+    structured = (await client.call_tool(tool, args)).structured_content
+    assert structured is not None
+    return structured["result"] if set(structured) == {"result"} else structured
