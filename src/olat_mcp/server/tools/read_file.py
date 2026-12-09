@@ -2,32 +2,21 @@
 
 from __future__ import annotations
 
-import asyncio
 from typing import TYPE_CHECKING
 
 from olat_mcp.client import node_url
-from olat_mcp.extract import extract, paginate
-from olat_mcp.server.cache import TtlCache
 from olat_mcp.server.models import FileText
 from olat_mcp.server.session import course_key
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
-    from olat_mcp.client import OlatClient
+    from olat_mcp.server.research.texts import FileTexts
     from olat_mcp.server.session import OlatSession
 
-MAX_FILE_BYTES = 40 * 1024 * 1024  # leaves room in a 512 MiB Cloud Run instance
-# The text of a few recent files stays in memory briefly, so reading part 2 needs no download.
-TEXT_TTL, TEXT_FILES = 10 * 60, 4
 
-
-type _Texts = TtlCache[tuple[str, str, str], tuple[str, list[str]]]
-
-
-def tool(session: OlatSession) -> Callable[..., Awaitable[FileText]]:
+def tool(session: OlatSession, texts: FileTexts) -> Callable[..., Awaitable[FileText]]:
     """The read_file tool for ``session``."""
-    texts: _Texts = TtlCache(TEXT_TTL, TEXT_FILES)
 
     async def read_file(course: str, node: str, path: str, part: int = 1) -> FileText:
         """Read the text of a PDF, .pptx, .docx, Jupyter notebook, HTML or text file.
@@ -43,20 +32,11 @@ def tool(session: OlatSession) -> Callable[..., Awaitable[FileText]]:
         """
         async with session.open() as olat:
             key = await course_key(olat, course)
-            name, parts = texts.get((key, node, path)) or await _load(olat, texts, key, node, path)
+            name, parts = await texts.get(olat, key, node, path)
             text = _pick(parts, part)
         return FileText(name=name, url=node_url(key, node), part=part, parts=len(parts), text=text)
 
     return read_file
-
-
-async def _load(
-    olat: OlatClient, texts: _Texts, key: str, node: str, path: str
-) -> tuple[str, list[str]]:
-    name, data = await olat.read_file(key, node, path, max_bytes=MAX_FILE_BYTES)
-    doc = await asyncio.to_thread(extract, name, data)  # parsing a big PDF takes seconds
-    parts = paginate(doc.sections) or [doc.empty_note or "(the file has no text)"]
-    return texts.put((key, node, path), (name, parts))
 
 
 def _pick(parts: list[str], part: int) -> str:

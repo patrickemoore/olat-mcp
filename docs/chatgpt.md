@@ -36,10 +36,16 @@ it was signed out, open the plugin's settings and reconnect; it asks for the own
 | `readOnlyHint` on tools that only read, or a confirmation before every call | Set on every tool |
 | For deep research: `search(query)` returning `{results: [{id, title, url}]}` and `fetch(id)` returning `{id, title, text, url, metadata}`, both as JSON text and `structuredContent` | The `search` and `fetch` tools; `url` is the OLAT page, so ChatGPT can cite it |
 
-`search` scores your current courses and every page of their menus by how many of the
-query's words their titles contain. Menus stay in memory for ten minutes so repeated
-searches don't reload them from OLAT. Ids are `COURSE` or `COURSE/NODE`, checked against
-that pattern, so `fetch` can't be pointed at anything else.
+`search` looks through your current courses: menu titles, the text of single pages, the
+names of files in folders (subfolders included, up to 40 folder pages per node) and forum
+thread titles. Thread posts are not read, because opening a thread marks it as read on OLAT.
+A result must match some of the query's words by itself; words in its title count double,
+and words in its course's name then rank it higher. Building a course's index takes one
+request per page, folder and forum, so the first search can take half a minute; the index
+stays in memory for 30 minutes. Ids are `COURSE`, `COURSE/NODE`, `COURSE/NODE/file/PATH` or
+`COURSE/NODE/thread/N`, checked against that pattern (file paths are checked again by the
+client), so `fetch` can't be pointed at anything else. `fetch` on a file returns its text, up
+to about 25,000 tokens; `read_file` reads the rest.
 
 Sources (December 2026): OpenAI's [Building MCP servers](https://developers.openai.com/api/docs/mcp),
 [Add custom MCP server](https://developers.openai.com/api/docs/guides/developer-mode),
