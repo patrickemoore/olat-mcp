@@ -127,7 +127,7 @@ jobs:
         run: tofu fmt -check -recursive -diff
       - name: Validate
         run: |
-          tofu init -backend=false -input=false
+          tofu init -backend=false -input=false -lockfile=readonly
           tofu validate
       - name: TFLint
         run: |
