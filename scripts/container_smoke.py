@@ -21,6 +21,7 @@ ENV = [
     "OLAT_MCP_OWNER_CODE=owner-code-that-is-long-enough",
     "OLAT_MCP_SESSION_KEY=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
     "OLAT_MCP_KEEPALIVE_SERVICE_ACCOUNT=keepalive@project.iam.gserviceaccount.com",
+    "OLAT_MCP_BUDGET_SERVICE_ACCOUNT=budget@project.iam.gserviceaccount.com",
     "GOOGLE_CLOUD_PROJECT=my-project",
     "FIRESTORE_EMULATOR_HOST=127.0.0.1:9",
 ]
@@ -74,7 +75,7 @@ def _check() -> None:
     status, _, body = _request(url)
     servers = json.loads(body).get("authorization_servers") if status == HTTPStatus.OK else None
     _expect(f"GET {url} {status}, authorization servers {servers}", ok=servers == [BASE])
-    for path in ("keepalive", "session"):
+    for path in ("keepalive", "budget", "session"):
         status, _, _ = _request(BASE + path, b"{}")
         _expect(f"POST /{path} without credentials {status}", ok=status == HTTPStatus.UNAUTHORIZED)
 

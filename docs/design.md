@@ -5,7 +5,7 @@
 One Python package and one container image serve both setups. Only the transport and the
 place the session is kept differ.
 
-![Architecture](architecture.png)
+![Architecture](architecture.svg)
 
 Inside the package the layers are kept separate, so the OLAT client can be tested without
 MCP and the server without OLAT:
@@ -198,7 +198,7 @@ which belongs to UZH.
 1. OLAT client: courses, course tree, node text, folders, downloads, forums, feeds,
    keep-alive. Done.
 2. Sign-in: `olat-mcp login` and `logout`, locally or to your own instance. Done.
-3. Cloud deployment: Cloud Run, Firestore, Secret Manager, Scheduler and budget alert in
+3. Cloud deployment: Cloud Run, Firestore, Secret Manager, Scheduler and a hard budget cap in
    OpenTofu. Done.
 4. MCP server: eight read-only tools over stdio and HTTP, owner-code sign-in for the
    connector. Done. WebDAV fast path still to do.

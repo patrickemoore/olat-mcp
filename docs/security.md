@@ -21,7 +21,7 @@ Threats considered, and how they are handled:
 | Someone gets read access to your Firestore | The cookie is encrypted with a key they also need from Secret Manager |
 | The session cookie leaks anyway | It only works for OLAT, expires when OLAT ends the session, and can be revoked by signing out of OLAT |
 | Prompt injection in course pages, files or forum posts | Tool output is marked as untrusted content; there are no write tools to abuse |
-| A bug or abuse runs up costs | Maximum of one instance, USD 5 budget alert |
+| A bug or abuse runs up costs | Maximum of one instance; at 5 in your billing currency the service unlinks billing from its project (see [cost](cost.md)) |
 | Course material ends up in this repository | Test fixtures are synthetic HTML; tests never contact lms.uzh.ch |
 | Leaked secrets in the repository | Nothing secret is committed; CI deploys without key files |
 

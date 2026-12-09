@@ -1,21 +1,27 @@
-"""Settings and a stand-in for Google's OIDC signing keys, shared by the hosted tests."""
+"""Settings and stand-ins for Google (OIDC signing keys, billing APIs) for the hosted tests."""
 
 from __future__ import annotations
 
+import base64
+import json
 import time
 
+import httpx
 import jwt
 from cryptography.hazmat.primitives.asymmetric import rsa
 
+from olat_mcp.server.hosted.budget import CREDENTIALS_URL
 from olat_mcp.server.hosted.settings import HostedSettings
 
 BASE = "https://olat-mcp-abc.a.run.app"
 SCHEDULER = "keepalive@project.iam.gserviceaccount.com"
+BUDGET = "budget@project.iam.gserviceaccount.com"
 ENV = {
     "OLAT_MCP_BASE_URL": BASE + "/",
     "OLAT_MCP_OWNER_CODE": "owner-code-that-is-long-enough",
     "OLAT_MCP_SESSION_KEY": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
     "OLAT_MCP_KEEPALIVE_SERVICE_ACCOUNT": SCHEDULER,
+    "OLAT_MCP_BUDGET_SERVICE_ACCOUNT": BUDGET,
     "GOOGLE_CLOUD_PROJECT": "my-project",
 }
 SETTINGS = HostedSettings.from_env(ENV)
@@ -47,3 +53,36 @@ def oidc(**overrides: object) -> str:
         **overrides,
     }
     return jwt.encode(claims, SIGNING_KEY, algorithm="RS256")
+
+
+OTHER_CALLERS = [
+    (None, 401),
+    ("Basic abc", 401),
+    ("Bearer not-a-jwt", 403),
+    (f"Bearer {oidc(email='someone@example.com')}", 403),
+    (f"Bearer {oidc(email_verified=False)}", 403),
+    (f"Bearer {oidc(aud='https://elsewhere.example')}", 403),
+    (f"Bearer {oidc(iss='https://evil.example')}", 403),
+]
+"""Authorization headers (or none) that no Google-called route accepts, with the status."""
+
+
+class FakeGoogle:
+    """The metadata server and Cloud Billing API, recording what they were asked."""
+
+    def __init__(self) -> None:
+        self.requests: list[httpx.Request] = []
+        self.billing_status = 200
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        if str(request.url) == CREDENTIALS_URL:
+            return httpx.Response(200, json={"access_token": "ya29.token", "expires_in": 3599})
+        return httpx.Response(self.billing_status, json={})
+
+
+def push(cost: float, budget: float = 5.0) -> dict[str, object]:
+    """A Pub/Sub push envelope carrying a budget notification in USD."""
+    notice = {"costAmount": cost, "budgetAmount": budget, "currencyCode": "USD"}
+    data = base64.b64encode(json.dumps(notice).encode()).decode()
+    return {"message": {"data": data, "messageId": "1"}, "subscription": "projects/p/s"}
