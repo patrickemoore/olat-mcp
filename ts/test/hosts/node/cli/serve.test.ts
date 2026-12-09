@@ -5,6 +5,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, expect, test } from "vitest";
 import { localStores } from "../../../../src/hosts/node/cli/local.ts";
 import { serveHttp, serveStdio } from "../../../../src/hosts/node/cli/serve.ts";
+import { StubOlat } from "../../../support/stub-olat.ts";
 import { fakeDeps } from "./fake-deps.ts";
 
 const ENV = {
@@ -35,9 +36,10 @@ test("serve --http fails in one error when the port is taken", async () => {
 });
 
 test("serve over stdio answers with this computer's session", async () => {
+  new StubOlat().install();
   const deps = await fakeDeps();
   const { session } = await localStores(deps);
-  await session.save({ cookies: [], window_id: "1", signed_in_at: "2026-12-09T10:00:00+00:00" });
+  await session.save({ cookies: [], windowId: "1", signedInAt: "2026-12-09T10:00:00+00:00" });
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await serveStdio(deps, serverSide);
   const client = new Client({ name: "test", version: "1" });

@@ -24,8 +24,7 @@ export async function openTarget(to: string | undefined, deps: CliDeps): Promise
     const local = await localStores(deps);
     return {
       where: local.folder,
-      save: ({ cookies, windowId, signedInAt }) =>
-        local.session.save({ cookies, window_id: windowId, signed_in_at: signedInAt }),
+      save: (state) => local.session.save(state),
       clear: () => local.session.clear(),
     };
   }

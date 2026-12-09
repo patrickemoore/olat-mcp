@@ -16,7 +16,7 @@ test("the config folder on each platform", () => {
 test("the session is sealed with a key kept in a separate file", async () => {
   const deps = await fakeDeps();
   const first = await localStores(deps);
-  const state = { cookies: [], window_id: "1", signed_in_at: null };
+  const state = { cookies: [], windowId: "1", signedInAt: null };
   await first.session.save(state);
   await first.seen.save({ h: "2026-01-01" });
   const again = await localStores(deps);

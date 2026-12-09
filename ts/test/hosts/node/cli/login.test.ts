@@ -24,7 +24,7 @@ test("login saves the verified session on this computer; logout deletes it", asy
   const deps = await fakeDeps({ verify: async () => verified });
   expect(await login(undefined, 600, deps)).toBe(0);
   const { session, folder } = await localStores(deps);
-  expect(await session.load()).toEqual(JSON.parse(sessionToJson(verified)));
+  expect(await session.load()).toEqual(verified);
   expect(deps.err.at(-1)).toBe(`Signed in. OLAT session saved to ${folder}.\n`);
   expect(await logout(undefined, deps)).toBe(0);
   expect(await session.load()).toBeNull();

@@ -3,7 +3,7 @@ import type { Server } from "node:http";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 import { createMcpServer } from "../../../server/app.ts";
-import { createNodeServer, type NodeOverrides } from "../server.ts";
+import { createNodeServer, NODE_PDF_PAGES, type NodeOverrides } from "../server.ts";
 import { settingsFromEnv } from "../settings.ts";
 import type { CliDeps, Env } from "./deps.ts";
 import { localStores } from "./local.ts";
@@ -31,6 +31,13 @@ export async function serveStdio(
 ): Promise<void> {
   const { session, seen } = await localStores(deps);
   // A local server has no public URL; nothing links back to it.
-  const server = createMcpServer({ session, seen, baseUrl: "", now: () => new Date() });
+  const server = createMcpServer({
+    session,
+    seen,
+    baseUrl: "",
+    now: () => new Date(),
+    olat: { fetch: deps.fetch },
+    pdfPages: NODE_PDF_PAGES,
+  });
   await server.connect(transport);
 }
