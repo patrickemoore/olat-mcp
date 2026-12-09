@@ -7,7 +7,10 @@ from selectolax.lexbor import LexborHTMLParser
 from olat_mcp.client.parsing.markdown import to_markdown
 from olat_mcp.client.safety import BASE_URL
 
-TEXT_SUFFIXES = (".txt", ".md", ".csv", ".tex", ".py", ".java", ".r", ".json", ".xml")
+TEXT_SUFFIXES = (
+    ".txt", ".md", ".csv", ".tex", ".bib", ".py", ".r", ".java", ".c", ".cpp", ".js", ".sql",
+    ".json", ".xml", ".yaml", ".yml", ".ttl",
+)  # fmt: skip
 
 
 def text(data: bytes) -> list[str]:

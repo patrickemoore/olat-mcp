@@ -43,7 +43,7 @@ Version 1 is read-only. These are the tools an MCP client gets:
 | `course_tree` | A course's menu as a tree of nodes with ids, titles and types |
 | `read_node` | The text of a page, info or news node, as Markdown |
 | `list_folder` | Files and subfolders in a folder node, with size, type and dates |
-| `read_file` | The text of a PDF, PowerPoint (.pptx), Word (.docx), HTML or text file, in parts for long files |
+| `read_file` | The text of a PDF, PowerPoint (.pptx), Word (.docx), Jupyter notebook, HTML or text file, in parts for long files |
 | `download_file` | Saves a file to `~/Downloads/OLAT`; only offered when it runs on your computer |
 | `whats_new` | New files, forum posts and news from your subscriptions, optionally since a time |
 | `forum_threads`, `read_thread` | Forum thread lists and posts |

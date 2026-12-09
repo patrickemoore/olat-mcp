@@ -1,3 +1,4 @@
+import json
 import zipfile
 from io import BytesIO
 
@@ -31,6 +32,17 @@ def test_text_and_html() -> None:
     assert extract("e.html", b"").empty_note
 
 
+def test_notebook_cells() -> None:
+    cells = [
+        {"cell_type": "markdown", "source": ["# Lab 1\n", "Intro"]},
+        {"cell_type": "code", "source": "print(1)\n", "outputs": [{"text": "1"}]},
+        {"cell_type": "code", "source": []},
+    ]
+    meta = {"kernelspec": {"language": "python"}}
+    data = json.dumps({"cells": cells, "metadata": meta}).encode()
+    assert extract("lab.ipynb", data).sections == ["# Lab 1\nIntro", "```python\nprint(1)\n```"]
+
+
 def test_scanned_pdf_has_a_note() -> None:
     doc = extract("scan.pdf", samples.pdf([""]))
     assert doc.sections == []
@@ -45,6 +57,8 @@ def test_scanned_pdf_has_a_note() -> None:
         ("a.pdf", b"not a pdf", "not a readable PDF"),
         ("a.pptx", b"not a zip", "not a readable Office file"),
         ("a.docx", samples.pptx([["x"]]), "word/document.xml is missing"),
+        ("a.ipynb", b"{}", "not a readable Jupyter notebook"),
+        ("b.ipynb", b"[1]", "not a readable Jupyter notebook"),
     ],
 )
 def test_unreadable_files(name: str, data: bytes, error: str) -> None:
