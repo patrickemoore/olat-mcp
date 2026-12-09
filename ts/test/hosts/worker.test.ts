@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
+import { cookie, newSession } from "../../src/client/index.ts";
 import worker, { appFor, type Env, scheduledKeepAlive } from "../../src/hosts/worker.ts";
 import { MemoryStore } from "../../src/storage/memory.ts";
 
@@ -54,11 +55,7 @@ test("apps are built once per env and origin; a failed build is retried", async 
 test("the cron trigger touches OLAT with the stored session", async () => {
   const e = env();
   const app = await appFor(e, "");
-  await app.auth.session.save({
-    cookies: [{ name: "a", value: "1", domain: "lms.uzh.ch", path: "/" }],
-    window_id: "1",
-    signed_in_at: null,
-  });
+  await app.auth.session.save(newSession([cookie("a", "1")], "1"));
   const fetcher = vi.fn(async () => new Response('<body class="o_body">'));
   vi.stubGlobal("fetch", fetcher);
   expect(await scheduledKeepAlive(e)).toBe(true);

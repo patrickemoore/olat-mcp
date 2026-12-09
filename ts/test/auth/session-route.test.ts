@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vitest";
-import type { SessionState } from "../../src/storage/session-state.ts";
+import { type SessionState, sessionToJson } from "../../src/client/index.ts";
 import { OWNER, OwnerServer } from "../support/owner-server.ts";
 
 const STATE: SessionState = {
   cookies: [{ name: "JSESSIONID", value: "secret-cookie", domain: "lms.uzh.ch", path: "/" }],
-  window_id: "42",
-  signed_in_at: null,
+  windowId: "42",
+  signedInAt: null,
 };
 const AUTH = { Authorization: `Bearer ${OWNER}` };
 const push = (server: OwnerServer, body: BodyInit, headers: HeadersInit = AUTH) =>
@@ -13,7 +13,7 @@ const push = (server: OwnerServer, body: BodyInit, headers: HeadersInit = AUTH) 
 
 test("push and clear", async () => {
   const server = await OwnerServer.create();
-  expect((await push(server, JSON.stringify(STATE))).status).toBe(204);
+  expect((await push(server, sessionToJson(STATE))).status).toBe(204);
   expect(await server.ctx.session.load()).toEqual(STATE);
   const cleared = await server.fetch("/session", { method: "DELETE", headers: AUTH });
   expect(cleared.status).toBe(204);
@@ -25,7 +25,7 @@ describe.each([{}, { Authorization: "Bearer nope" }, { Authorization: OWNER }])(
   (headers) => {
     test("is 401", async () => {
       const server = await OwnerServer.create();
-      const pushed = await push(server, JSON.stringify(STATE), headers);
+      const pushed = await push(server, sessionToJson(STATE), headers);
       expect(pushed.status).toBe(401);
       expect(pushed.headers.get("www-authenticate")).toBe("Bearer");
       expect((await server.fetch("/session", { method: "DELETE", headers })).status).toBe(401);
@@ -45,7 +45,7 @@ test.each([
   JSON.stringify({ cookies: [], window_id: 7 }),
   JSON.stringify({ cookies: [], extra: 1 }),
   JSON.stringify({ cookies: [], signed_in_at: 5 }),
-  JSON.stringify(STATE) + " ".repeat(70_000),
+  sessionToJson(STATE) + " ".repeat(70_000),
 ])("a bad body is 400 (%#)", async (body) => {
   const server = await OwnerServer.create();
   expect((await push(server, body)).status).toBe(400);
@@ -57,7 +57,7 @@ test("session failures count towards the lockout", async () => {
   for (let i = 0; i < 10; i++) {
     await push(server, "", { Authorization: "Bearer guess" });
   }
-  expect((await push(server, JSON.stringify(STATE))).status).toBe(429);
+  expect((await push(server, sessionToJson(STATE))).status).toBe(429);
 });
 
 test("a signed-out session is 422 and not saved", async () => {
@@ -66,7 +66,7 @@ test("a signed-out session is 422 and not saved", async () => {
       throw new Error("signed out");
     },
   });
-  const pushed = await push(server, JSON.stringify(STATE));
+  const pushed = await push(server, sessionToJson(STATE));
   expect(pushed.status).toBe(422);
   expect(await pushed.text()).toContain("Sign in to lms.uzh.ch");
   expect(await server.ctx.session.load()).toBeNull();

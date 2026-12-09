@@ -1,7 +1,8 @@
 /** Everything the auth routes share, built once per instance from its settings. */
+
+import type { SessionState } from "../client/index.ts";
 import { deriveKeys, masterSecret } from "../crypto/keys.ts";
 import { SessionStore } from "../storage/session.ts";
-import type { SessionState } from "../storage/session-state.ts";
 import type { Store } from "../storage/store.ts";
 import { OwnerCheck } from "./check.ts";
 import { ClientRegistry } from "./clients.ts";

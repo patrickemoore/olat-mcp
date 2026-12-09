@@ -1,5 +1,5 @@
 /** Lets the student's laptop or browser push or clear the OLAT session with the owner code. */
-import { parseSession } from "../storage/session-state.ts";
+import { parseSession } from "../storage/session.ts";
 import type { AuthContext } from "./context.ts";
 import { allow } from "./cors.ts";
 import { deny } from "./owner-routes.ts";

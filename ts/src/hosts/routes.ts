@@ -6,11 +6,12 @@ import {
   handleAuthRoute,
   verifyBearer,
 } from "../auth/index.ts";
+import { type ClientOptions, type SessionState, verify } from "../client/index.ts";
 import type { ServerDeps } from "../server/app.ts";
+import type { TextCache } from "../server/research/text-cache.ts";
 import { SeenStore } from "../storage/seen.ts";
 import type { Store } from "../storage/store.ts";
 import { handleMcp } from "./mcp.ts";
-import { olatTouch, olatVerifier, type Touch } from "./olat/keepalive.ts";
 
 /** A host-specific route: a response, or null to fall through. */
 export type Extra = (request: Request, app: App) => Promise<Response | null>;
@@ -18,7 +19,6 @@ export type Extra = (request: Request, app: App) => Promise<Response | null>;
 export interface App {
   auth: AuthContext;
   deps: ServerDeps;
-  touch: Touch;
 }
 
 export interface AppSettings {
@@ -26,22 +26,30 @@ export interface AppSettings {
   store: Store;
   sessionKey?: string | undefined;
   ownerCode?: string | undefined;
-  /** Talks to OLAT; tests pass a fake. */
-  touch?: Touch;
+  /** How the client talks to OLAT; tests pass a fake fetch. */
+  olat?: ClientOptions;
+  /** PDF pages read_file reads per part. */
+  pdfPages?: number;
+  /** Where file texts are kept between calls. */
+  texts?: TextCache;
   failureDelayMs?: number;
 }
 
 /** Build the app from its settings. */
 export async function createApp(settings: AppSettings): Promise<App> {
-  const touch = settings.touch ?? olatTouch();
-  const auth = await createAuthContext({ ...settings, verifySession: olatVerifier(touch) });
+  const olat = settings.olat ?? {};
+  const verifySession = (state: SessionState) => verify(state, olat);
+  const auth = await createAuthContext({ ...settings, verifySession });
   const deps: ServerDeps = {
     session: auth.session,
     seen: new SeenStore(settings.store),
     baseUrl: auth.baseUrl,
     now: () => new Date(),
+    olat,
+    pdfPages: settings.pdfPages,
+    texts: settings.texts,
   };
-  return { auth, deps, touch };
+  return { auth, deps };
 }
 
 /** Answer ``request``. */

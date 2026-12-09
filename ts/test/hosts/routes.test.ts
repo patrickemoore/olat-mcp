@@ -22,7 +22,6 @@ async function hosted(): Promise<Http> {
     baseUrl: `${BASE}/`,
     store: new MemoryStore(),
     ownerCode: OWNER,
-    touch: async (s) => s,
     failureDelayMs: 0,
   });
   return (url, init) => route(new Request(new URL(url, BASE), init), app);

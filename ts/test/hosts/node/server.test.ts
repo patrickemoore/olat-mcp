@@ -25,11 +25,11 @@ let server: Server | undefined;
 afterEach(() => server?.close());
 
 async function start(alive: () => boolean, settings = SETTINGS): Promise<string> {
-  const touch = async <T>(s: T) => (alive() ? s : null);
+  const fetch = async () => new Response(`<body class="${alive() ? "o_body" : "o_dmz"}">`);
   server = await createNodeServer(settings, {
     store: new MemoryStore(),
     keys: testKeys,
-    touch,
+    olat: { fetch, minIntervalMs: 0 },
     failureDelayMs: 0,
   });
   await new Promise<void>((resolve) => server?.listen(0, "127.0.0.1", resolve));

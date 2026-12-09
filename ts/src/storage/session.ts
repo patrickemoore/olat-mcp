@@ -1,12 +1,22 @@
 /** The OLAT session, AES-GCM encrypted in a :class:`Store`. Only ciphertext is stored. */
+import type { SessionSource, SessionState } from "../client/index.ts";
+import { sessionFromJson, sessionToJson } from "../client/session-json.ts";
 import { decrypt, encrypt } from "../crypto/cipher.ts";
-import { parseSession, type SessionState } from "./session-state.ts";
 import type { Store } from "./store.ts";
 
 export const SESSION_KEY = "session";
 
+/** Read a session in the JSON form the Python package writes, or null if it is not one. */
+export function parseSession(text: string): SessionState | null {
+  try {
+    return sessionFromJson(text);
+  } catch {
+    return null;
+  }
+}
+
 /** Load, save and clear the one stored session. */
-export class SessionStore {
+export class SessionStore implements SessionSource {
   private readonly store: Store;
   private readonly key: CryptoKey;
 
@@ -25,7 +35,7 @@ export class SessionStore {
 
   /** Encrypt ``state`` and replace the stored session. */
   async save(state: SessionState): Promise<void> {
-    await this.store.put(SESSION_KEY, await encrypt(this.key, JSON.stringify(state)));
+    await this.store.put(SESSION_KEY, await encrypt(this.key, sessionToJson(state)));
   }
 
   /** Delete the stored session. */

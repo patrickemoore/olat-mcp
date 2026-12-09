@@ -6,9 +6,10 @@
  * the owner code is claimed with POST /claim. OLAT_MCP_SESSION_KEY, OLAT_MCP_OWNER_CODE and
  * OLAT_MCP_BASE_URL may still be set as secrets or variables to pin them.
  */
+import { olatSession } from "../server/app.ts";
 import { KvStore } from "../storage/kv.ts";
-import { keepAlive } from "./olat/keepalive.ts";
 import { type App, createApp, route } from "./routes.ts";
+import { CacheApiTexts } from "./worker-cache.ts";
 
 export interface Env {
   OLAT_MCP_KV: KVNamespace;
@@ -32,6 +33,7 @@ export function appFor(env: Env, baseUrl: string): Promise<App> {
       store: new KvStore(env.OLAT_MCP_KV),
       sessionKey: env.OLAT_MCP_SESSION_KEY,
       ownerCode: env.OLAT_MCP_OWNER_CODE,
+      texts: new CacheApiTexts(),
     });
     app.catch(() => byOrigin.delete(baseUrl));
     byOrigin.set(baseUrl, app);
@@ -42,7 +44,7 @@ export function appFor(env: Env, baseUrl: string): Promise<App> {
 /** Touch the OLAT session from the cron trigger, so OLAT does not end it for idling. */
 export async function scheduledKeepAlive(env: Env): Promise<boolean> {
   const app = await appFor(env, env.OLAT_MCP_BASE_URL ?? "");
-  return keepAlive(app.auth.session, app.touch);
+  return olatSession(app.deps).keepAlive();
 }
 
 export default {

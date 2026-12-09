@@ -1,18 +1,21 @@
 /** The Node HTTP server for Cloud Run: the shared routes plus /keepalive for the uptime check. */
 import { createServer, type Server } from "node:http";
+import { olatSession } from "../../server/app.ts";
 import { FirestoreStore } from "../../storage/firestore.ts";
 import { metadataToken } from "../../storage/google-token.ts";
 import { MemoryStore } from "../../storage/memory.ts";
 import type { Store } from "../../storage/store.ts";
 import { refusal } from "../google/caller.ts";
 import { jwksKeys, type KeySource } from "../google/jwks.ts";
-import { keepAlive } from "../olat/keepalive.ts";
 import { type App, type AppSettings, createApp, type Extra, route } from "../routes.ts";
 import { send, toRequest } from "./adapter.ts";
 import type { NodeSettings } from "./settings.ts";
 
+/** A container has CPU to spare: read_file reads PDFs in larger windows than a Worker. */
+export const NODE_PDF_PAGES = 20;
+
 /** Stand-ins for the outside world in tests. */
-export interface NodeOverrides extends Partial<Pick<AppSettings, "touch" | "failureDelayMs">> {
+export interface NodeOverrides extends Partial<Pick<AppSettings, "olat" | "failureDelayMs">> {
   store?: Store;
   keys?: KeySource;
 }
@@ -28,7 +31,7 @@ export function keepAliveRoute(account: string | undefined, keys: KeySource): Ex
     if (refused !== null) {
       return refused;
     }
-    const alive = await keepAlive(app.auth.session, app.touch);
+    const alive = await olatSession(app.deps).keepAlive();
     return new Response(null, { status: alive ? 204 : 503 });
   };
 }
@@ -47,7 +50,7 @@ export async function createNodeServer(
   overrides: NodeOverrides = {},
 ): Promise<Server> {
   const { store = storeFor(settings), keys = jwksKeys(), ...rest } = overrides;
-  const app = await createApp({ ...settings, ...rest, store });
+  const app = await createApp({ ...settings, ...rest, store, pdfPages: NODE_PDF_PAGES });
   const extra = keepAliveRoute(settings.keepaliveServiceAccount, keys);
   return createServer((req, res) => {
     toRequest(req, settings.baseUrl)
