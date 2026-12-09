@@ -11,12 +11,14 @@ from fake_olat.data import (
     FOLDER,
     FORUM,
     ICAL_URL,
+    INTRO,
     OTHER_COURSE,
     PAGE,
     PROJECT,
     ROOT,
     RSS_URL,
     SESSION_COOKIE,
+    SHEET,
 )
 from fake_olat.site import FakeOlat
 
@@ -27,11 +29,13 @@ __all__ = [
     "FOLDER",
     "FORUM",
     "ICAL_URL",
+    "INTRO",
     "OTHER_COURSE",
     "PAGE",
     "PROJECT",
     "ROOT",
     "RSS_URL",
     "SESSION_COOKIE",
+    "SHEET",
     "FakeOlat",
 ]

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import samples
+
 BASE = "https://lms.uzh.ch"
 HOME_ID = "4242"
 USER, TOKEN = "ada-example", "test-token"
@@ -23,8 +25,7 @@ DOWNLOADS = {
     "/auth/1:2:4:ofo_200:fid/": ("csrf-folder", {"1": "/m/dl-sheet1/"}),
     "/auth/1:2:4:ofo_210:fid/": ("csrf-subfolder", {"0": "/m/dl-intro/"}),
 }
-FILES = {
-    "/m/dl-sheet1/": b"%PDF-1.4 example exercise sheet 1\n",
-    "/m/dl-intro/": b"%PDF-1.4 example introduction slides\n",
-}
+SHEET = samples.pdf(["Exercise sheet 1", "Task 2: sort the list"])
+INTRO = samples.pdf(["Introduction slides"])
+FILES = {"/m/dl-sheet1/": SHEET, "/m/dl-intro/": INTRO}
 THREAD_URL = f"{BASE}/auth/RepositoryEntry/{COURSE}/CourseNode/{FORUM}/Message/"

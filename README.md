@@ -43,6 +43,7 @@ Version 1 is read-only. These are the tools an MCP client gets:
 | `course_tree` | A course's menu as a tree of nodes with ids, titles and types |
 | `read_node` | The text of a page, info or news node, as Markdown |
 | `list_folder` | Files and subfolders in a folder node, with size, type and dates |
+| `read_file` | The text of a PDF, PowerPoint (.pptx), Word (.docx), HTML or text file, in parts for long files |
 | `download_file` | Saves a file to `~/Downloads/OLAT`; only offered when it runs on your computer |
 | `whats_new` | New files, forum posts and news from your subscriptions, optionally since a time |
 | `forum_threads`, `read_thread` | Forum thread lists and posts |
@@ -287,6 +288,13 @@ lms.uzh.ch with a live session.
 iCal calendar feed (`/ical/...`) work without a session, so news and calendar keep working
 after the session expires. Their URLs contain a secret token and are stored like the
 session.
+
+**File text in memory.** `read_file` downloads a file into memory, pulls the text out and
+drops the file. PDFs go through `pypdf` (pure Python, no system libraries); `.pptx` and
+`.docx` are zip files whose text runs are read directly, so there is no Office library and no
+XML parser for a hostile file to attack. Long files come back in parts of about 5,000 tokens,
+and the text of the last few files stays in memory for 10 minutes so reading part 2 doesn't
+download again. Scanned PDFs without a text layer and old `.ppt`/`.doc` files are not read.
 
 **Read-only.** Version 1 has no tools that change anything on OLAT. If write tools (forum
 posts, uploads) are ever added they will be opt-in and confirmed per action. Reading is not

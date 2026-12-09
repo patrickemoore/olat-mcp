@@ -86,3 +86,13 @@ class NewsItem(TypedDict):
     link: str
     published: str | None
     text: str
+
+
+class FileText(TypedDict):
+    """One part of the text of a course file."""
+
+    name: str
+    url: str
+    part: int
+    parts: int
+    text: str

@@ -10,6 +10,7 @@ from olat_mcp.client import node_url
 TOOLS = {
     "list_courses",
     "course_tree",
+    "read_file",
     "read_node",
     "list_folder",
     "download_file",

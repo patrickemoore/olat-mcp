@@ -32,7 +32,7 @@ async def test_download(olat: Mocked, tmp_path: Path) -> None:
     assert "download=1" in post.calls[0].request.content.decode()
     with pytest.raises(OlatError, match="larger"):
         await client.download("1001", "13", "sheet 1.pdf", tmp_path, max_bytes=5)
-    assert not out.exists()
+    assert out.read_bytes() == b"x" * 10  # a failed download leaves the earlier copy alone
 
 
 async def test_download_refusals(olat: Mocked, tmp_path: Path) -> None:

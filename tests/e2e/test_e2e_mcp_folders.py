@@ -3,14 +3,11 @@
 from pathlib import Path
 
 import pytest
-from fake_olat import COURSE, FOLDER, FORUM, FakeOlat
+from fake_olat import COURSE, FOLDER, FORUM, INTRO, SHEET, FakeOlat
 from fastmcp.exceptions import ToolError
 
 from e2e.conftest import McpClient, call
 from olat_mcp.client import node_url
-
-SHEET = b"%PDF-1.4 example exercise sheet 1\n"
-INTRO = b"%PDF-1.4 example introduction slides\n"
 
 
 async def test_list_folder_root(mcp: McpClient) -> None:

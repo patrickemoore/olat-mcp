@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 ALL_TOOLS = {
     "list_courses",
     "course_tree",
+    "read_file",
     "read_node",
     "list_folder",
     "download_file",
