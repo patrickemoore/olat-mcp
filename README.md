@@ -13,8 +13,8 @@ You can run it on your own computer, or as your own small service on Google Clou
 also works from your phone while your computer is off. Either way it is yours alone: there
 is no shared server, and it costs nothing to run for one student.
 
-**Status:** early development. The OLAT client works against lms.uzh.ch; the MCP tools,
-sign-in command and cloud deployment are being built. See [Roadmap](#roadmap).
+**Status:** early development. The OLAT client, the `olat-mcp login` sign-in and the
+OpenTofu deployment exist; the MCP server and its tools are being built. See [Roadmap](#roadmap).
 
 This is a personal project by a UZH student. It is not affiliated with or endorsed by the
 University of Zurich or frentix.
@@ -433,15 +433,16 @@ container on a small VPS costs about EUR 6 a month.
 
 1. OLAT client: courses, course tree, node text, folders, downloads, forums, feeds,
    keep-alive. Done.
-2. Local MCP server over stdio, `olat-mcp login`, WebDAV fast path.
+2. Sign-in: `olat-mcp login` and `logout`, locally or into your own Firestore. Done.
 3. Cloud deployment: Cloud Run, Firestore, Secret Manager, Scheduler and budget alert in
-   OpenTofu; GitHub sign-in for the connector.
-4. Self-host kit: one `tofu apply`, pre-filled connector link, tested by a second student.
-5. Releases on GitHub Container Registry, PyPI and the MCP Registry.
+   OpenTofu. Done.
+4. MCP server: the tools above over stdio and HTTP, GitHub sign-in for the connector,
+   WebDAV fast path.
+5. Self-host kit: one `tofu apply`, pre-filled connector link, tested by a second student.
+6. Releases on GitHub Container Registry, PyPI and the MCP Registry.
 
 Open questions being measured along the way: OLAT's real idle timeout and absolute session
-lifetime at UZH, and whether
-lms.uzh.ch serves requests from Google Cloud's Zurich region.
+lifetime at UZH, and whether lms.uzh.ch serves requests from Google Cloud's Zurich region.
 
 ## Development
 
