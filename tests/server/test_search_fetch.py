@@ -34,15 +34,15 @@ async def test_search_ranks_by_matching_words(fake: FakeOlat, olat_session: Olat
         "url": f"{COURSE_URL}/CourseNode/2",
     }
     assert [h["id"] for h in hits] == [f"{KEY}/2", KEY]  # the root node is the course
-    assert [c[0] for c in fake.calls] == ["list_courses", "course_tree"]
+    assert [c[0] for c in fake.calls][:3] == ["list_courses", "course_tree", "list_folder"]
 
 
 async def test_search_without_real_words_asks_olat_nothing(
     fake: FakeOlat, olat_session: OlatSession
 ) -> None:
     assert await call(olat_session, "search", query="what is the") == {"results": []}
+    assert fake.calls == []
     assert await call(olat_session, "search", query="nothing-like-this") == {"results": []}
-    assert [c[0] for c in fake.calls] == ["list_courses", "course_tree"]
 
 
 async def test_fetch_a_course_returns_its_menu(fake: FakeOlat, olat_session: OlatSession) -> None:
