@@ -13,7 +13,8 @@
     "lib": ["es2023", "dom", "dom.iterable"],
     "types": ["@cloudflare/workers-types", "node"],
     "skipLibCheck": true,
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true
   },
   "include": ["src/**/*.ts", "test/**/*.ts", "vitest.config.ts"]
 }
