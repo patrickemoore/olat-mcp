@@ -1,5 +1,6 @@
 {
   "manifest_version": 3,
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAr8Ise0DpID8CDjF03JRr8YlLfVJTcv3urnqsHB7Hm26vLToh8azsZf6fp2/+bubFK4+wXGyyzm6Uo6V0/Q5zJ1PzGivZbHz477J9MxBmnSPxtDpeksRlA+aqLrMDN+2qpma55rFUkiqa2KWYYogK2hQG34spuyeo1Ff14KAi0j3xJgWbwI9XW12Bzhkak46cRpijjgOrtkH3AE78g0t6wzzwRQYDjKFx1snqp8+X5dJixYp9OC0I8Bokrkh/ITNeSO3W0Ld6apdXHaUzP8RjOzDKPV+h0DEDct9t2heGqS9wR3lCJoXPti7QDTaXfGgwFsWR1NhsUfIIoqAa4QJEdwIDAQAB",
   "name": "olat-mcp",
   "version": "0.2.0",
   "description": "Keeps your own olat-mcp Worker signed in to OLAT: whenever you sign in to lms.uzh.ch, it sends that session to your Worker. Unofficial.",

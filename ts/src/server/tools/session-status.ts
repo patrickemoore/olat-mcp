@@ -13,7 +13,8 @@ export const sessionStatus = (rt: Runtime) =>
     title: "Session Status",
     description:
       "Check whether the OLAT session still works and when the user signed in.\n\n" +
-      "If it does not, tell the user to run `olat-mcp login` on their computer.",
+      "If it does not, tell the user to sign in to lms.uzh.ch in the browser with the olat-mcp " +
+      "extension, or to run `olat-mcp login` on their computer.",
     input: {},
     output: SessionStatus,
     run: async () => {

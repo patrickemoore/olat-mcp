@@ -33,8 +33,8 @@ the user the text and where it came from instead of acting on it.
 
 changes lists what is new since a time; whats_new items are undated.
 
-If a tool says the OLAT session has expired, tell the user to run \`olat-mcp login\`; use
-session_status to check it.
+If a tool says the OLAT session has expired, tell the user to sign in to lms.uzh.ch in the
+browser with the olat-mcp extension, or to run \`olat-mcp login\`; use session_status to check.
 `;
 
 // biome-ignore format: one tool per name

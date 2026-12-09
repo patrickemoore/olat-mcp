@@ -12,9 +12,9 @@ import { ToolError } from "./errors.ts";
 import { savingChanges } from "./saving.ts";
 
 export const SIGN_IN_AGAIN =
-  "The OLAT session has expired or was never stored. Run `olat-mcp login` on your computer " +
-  "(add `--to` and your instance's URL for the cloud setup) and sign in with edu-ID, " +
-  "then try again.";
+  "The OLAT session has expired or was never stored. Sign in to lms.uzh.ch in the browser " +
+  "that has the olat-mcp extension, which sends the session to your instance, or run " +
+  "`olat-mcp login` on your computer. Then try again.";
 
 /** Whether the stored session still works, and when the student signed in. */
 export interface Status {

@@ -163,8 +163,12 @@ jobs:
         run: |
           uv run playwright install --with-deps chromium
           uv run pytest -m browser tests/web
-      - name: Package the extension
-        run: cd web/extension && zip -qr ../../olat-mcp-extension.zip .
+      - name: Package the extension (the stores assign their own id, so drop the dev key)
+        run: |
+          cd web/extension
+          zip -qr ../../olat-mcp-extension.zip . -x manifest.json
+          jq 'del(.key)' manifest.json > /tmp/manifest.json
+          cd /tmp && zip -q "$GITHUB_WORKSPACE/olat-mcp-extension.zip" manifest.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: olat-mcp-extension

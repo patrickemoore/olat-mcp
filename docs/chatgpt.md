@@ -12,7 +12,7 @@ a browser, not in the mobile app.
 1. Deploy your Worker and connect it on the setup page (steps 1 to 3). Keep the **MCP URL**
    (`https://olat-mcp.<you>.workers.dev/mcp`) and the **owner code** the page showed. On
    Google Cloud, `olat-mcp setup` prints both.
-2. On [chatgpt.com](https://chatgpt.com), open **Plugins**, press **+** and choose **Add
+2. On [chatgpt.com](https://chatgpt.com), open **Plugins**, press **Add** and choose **Add
    custom MCP server**. If that option is missing, your plan or workspace doesn't allow
    custom servers.
 3. Name it `OLAT`, paste the MCP URL, choose **OAuth** and leave the client fields empty:
