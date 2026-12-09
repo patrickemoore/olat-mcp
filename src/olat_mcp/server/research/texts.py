@@ -29,11 +29,15 @@ class FileTexts:
     async def get(
         self, olat: OlatClient, course: str, node: str, path: str
     ) -> tuple[str, list[str]]:
-        """The file name and the parts of its text."""
+        """The file name and the parts of its text; an empty ``path`` means a document node."""
         cached = self._texts.get((course, node, path))
         if cached is not None:
             return cached
-        name, data = await olat.read_file(course, node, path, max_bytes=MAX_FILE_BYTES)
+        name, data = await (
+            olat.read_file(course, node, path, max_bytes=MAX_FILE_BYTES)
+            if path
+            else olat.read_document(course, node, max_bytes=MAX_FILE_BYTES)
+        )
         doc = await asyncio.to_thread(extract, name, data)  # parsing a big PDF takes seconds
         parts = paginate(doc.sections) or [doc.empty_note or "(the file has no text)"]
         return self._texts.put((course, node, path), (name, parts))

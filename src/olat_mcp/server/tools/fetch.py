@@ -38,6 +38,13 @@ async def _node(olat: OlatClient, menus: MenuCache, key: str, node: str) -> Docu
     return Document(id=doc, title=title, text=text, url=node_url(key, node), metadata=meta)
 
 
+async def _document(olat: OlatClient, texts: FileTexts, key: str, node: str) -> Document:
+    name, parts = await texts.get(olat, key, node, "")
+    meta = {"kind": "document", "course": key, "node": node, "parts": str(len(parts))}
+    doc, url = f"{key}/{node}", node_url(key, node)
+    return Document(id=doc, title=name, text=file_text(parts), url=url, metadata=meta)
+
+
 async def _inside(olat: OlatClient, texts: FileTexts, doc: DocId, node: str) -> Document:
     """A file in a folder node, or a thread of a forum node."""
     meta = {"course": doc.course, "node": node}
@@ -71,6 +78,9 @@ def tool(
             if doc.node is None:
                 return await _course(olat, menus, doc.course)
             if doc.file is None and doc.thread is None:
+                menu = await menus.get(olat, doc.course)
+                if any(n.id == doc.node and n.type == "document" for n in menu):
+                    return await _document(olat, texts, doc.course, doc.node)
                 return await _node(olat, menus, doc.course, doc.node)
             return await _inside(olat, texts, doc, doc.node)
 

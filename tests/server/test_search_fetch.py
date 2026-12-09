@@ -63,7 +63,7 @@ async def test_fetch_a_page(fake: FakeOlat, olat_session: OlatSession) -> None:
         "url": f"{COURSE_URL}/CourseNode/2",
         "metadata": {"kind": "node", "course": KEY, "node": "2"},
     }
-    assert [c[0] for c in fake.calls] == ["read_node", "course_tree"]
+    assert [c[0] for c in fake.calls] == ["course_tree", "read_node"]
     unlisted = await call(olat_session, "fetch", id=f"{KEY}/99")
     assert unlisted["title"] == "Welcome"  # not in the menu: the page's own title
 
@@ -74,7 +74,7 @@ async def test_fetch_a_folder_lists_its_files(
     monkeypatch.setitem(ANSWERS, "read_node", NodeContent("Materials", "", [], is_folder=True))
     doc = await call(olat_session, "fetch", id=f"{KEY}/2")
     assert doc["text"] == "## Files\n\n- Slides/\n- a.pdf (PDF, 1 MB)"
-    assert [c[0] for c in fake.calls] == ["read_node", "course_tree", "list_folder"]
+    assert [c[0] for c in fake.calls] == ["course_tree", "read_node", "list_folder"]
 
 
 @pytest.mark.usefixtures("fake")

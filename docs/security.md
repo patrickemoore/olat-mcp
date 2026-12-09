@@ -21,7 +21,7 @@ Threats considered, and how they are handled:
 | Someone gets read access to your Firestore | The cookie is encrypted with a key they also need from Secret Manager |
 | The session cookie leaks anyway | It only works for OLAT, expires when OLAT ends the session, and can be revoked by signing out of OLAT |
 | Prompt injection in course pages, files or forum posts | The server instructions and tool descriptions mark OLAT text as untrusted; forum post bodies are quoted so one post can't pose as another; there are no write tools to abuse |
-| Hostile files in a course folder | Size caps per file, per Office part, on total slide size and slide count, and on PDF pages; text is pulled out in linear time, without an XML parser |
+| Hostile files in a course folder | Size caps per file, per Office part, on the total size and number of slides or sheets, and on PDF pages; text is pulled out in linear time, without an XML parser |
 | A bug or abuse runs up costs | Maximum of one instance; at 5 in your billing currency the service unlinks billing from its project (see [cost](cost.md)) |
 | Course material ends up in this repository | Test fixtures are synthetic HTML; tests never contact lms.uzh.ch |
 | Leaked secrets in the repository | Nothing secret is committed; CI deploys without key files |
@@ -41,8 +41,8 @@ Fixed:
 | --- | --- | --- |
 | Wrong owner codes were counted only after the 1 s delay, so many parallel guesses were all checked before the lockout began | Medium | Failures are counted before the delay; a burst of 50 now gets 10 checks |
 | Anyone could register OAuth clients without limit (a Firestore write each, and memory) | Medium | At most 20 new clients per hour; more get a standard registration error |
-| A small .pptx or .docx with unclosed paragraphs took quadratic time and blocked every tool | Medium | Paragraphs are split in one pass |
-| A .pptx with thousands of compressed slides could exhaust memory | Medium | Caps of 1000 slides and 50 MB of slide XML |
+| A small .pptx, .docx or .xlsx with unclosed tags took quadratic time and blocked every tool | Medium | Paragraphs, rows, cells and strings are split in one pass |
+| A .pptx or .xlsx with thousands of compressed slides or sheets could exhaust memory | Medium | Caps of 1000 slides or sheets and 50 MB of their XML |
 | A forum post could fake a heading and look like another author's post in `fetch` | Low | Post bodies are quoted, titles and authors kept to one line |
 | The MCP publisher binary was downloaded in CI without a checksum, in a job with an OIDC token | Medium | Pinned SHA-256, checked before extracting |
 | Cloud Shell setup ran the latest uv installer | Low | A fixed uv release |
@@ -65,8 +65,8 @@ Known and accepted:
   consent page shows where the code goes; check it before you type the owner code.
 - The owner code and session key are in the OpenTofu state, in your own bucket.
 - The service runs the `main` image and setup downloads `main`. Once releases are tagged,
-  both should pin a release. The Docker base images and OpenTofu providers are pinned by
-  version, not by digest or hash; adding `infra/.terraform.lock.hcl` is a follow-up.
+  both should pin a release. The Docker base images are pinned by version, not by digest.
+  OpenTofu providers are pinned by hash in `infra/.terraform.lock.hcl`.
 
 ## UZH rules
 

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
-from olat_mcp.extract import notebook, office, pdf, plain
+from olat_mcp.extract import notebook, office, pdf, plain, sheets
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -15,6 +15,7 @@ _READERS: dict[str, tuple[str, Callable[[bytes], list[str]]]] = {
     ".pdf": ("Page", pdf.pages),
     ".pptx": ("Slide", office.slides),
     ".docx": ("", office.paragraphs),
+    ".xlsx": ("Sheet", sheets.sheets),
     ".ipynb": ("", notebook.cells),
     ".html": ("", plain.html),
     ".htm": ("", plain.html),

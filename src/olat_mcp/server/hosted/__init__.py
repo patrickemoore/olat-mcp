@@ -15,6 +15,7 @@ from olat_mcp.server.hosted.owner_auth import build_owner_auth
 from olat_mcp.server.hosted.settings import HostedSettings
 from olat_mcp.server.session import OlatSession
 from olat_mcp.storage.firestore import FirestoreSessionStore
+from olat_mcp.storage.firestore_seen import FirestoreSeenStore
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -42,7 +43,7 @@ def build_hosted_server(
         store=store,
         firestore_client=db,
     )
-    server = build_server(session, auth=auth)
+    server = build_server(session, auth=auth, seen=FirestoreSeenStore(db))
     keepalive = KeepAlive(settings, session, google.jwks)
     server.custom_route("/keepalive", methods=["POST"])(keepalive.handle)
     budget = BudgetCap(settings, google.jwks, google.transport)

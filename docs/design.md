@@ -5,7 +5,7 @@
 One Python package and one container image serve both setups. Only the transport and the
 place the session is kept differ.
 
-![Architecture](architecture.png)
+![Architecture](architecture.svg)
 
 Inside the package the layers are kept separate, so the OLAT client can be tested without
 MCP and the server without OLAT:
@@ -74,6 +74,12 @@ The calendar and subscription feeds use their own tokens, so calendar entries an
 
 These are the decisions the code is built around, and why.
 
+**What changed, and since when.** OLAT's subscription feed has no dates, and folders show no
+dates either. Forum threads do, so `changes` uses those. For files and menu entries it keeps
+the date it first saw each one, as a 16-character hash of the name, never the name itself:
+in `~/.olat-mcp/seen.json` locally, or one Firestore document on Cloud Run. Anything that was
+already there on the first run has no date, which the result says with `tracking_since`.
+
 **Web session over plain HTTP, no browser.** OLAT's REST API (`/restapi/`) returns 403 to
 students, on and off the UZH network, so it is not an option. The web UI works from anywhere
 with a session cookie, and course nodes have stable deep links
@@ -87,7 +93,7 @@ GETs deep links (`/auth/RepositoryEntry/<key>/CourseNode/<id>`, and
 feeds, and refuses any other path. OLAT's component URLs (`/auth/1%3A2%3A...`) are never
 requested with GET, because they trigger UI actions, logout among them. A few things have
 no deep link, so the client posts exactly these AJAX events and rejects every other one
-before it is sent: a folder row's download button, opening a forum thread, the "Finished
+before it is sent: a folder row's download button, a document node's Download button, opening a forum thread, the "Finished
 courses" tab, and the RSS tab on the subscriptions page. Each needs the page's CSRF token,
 which the client reads from the page it just loaded.
 
@@ -103,12 +109,14 @@ session.
 
 **File text in memory.** `read_file` downloads a file into memory, pulls the text out and
 drops the file. PDFs go through `pypdf` (pure Python, no system libraries); `.pptx` and
-`.docx` are zip files whose text runs are read directly, so there is no Office library and no
+`.docx` and `.xlsx` are zip files whose text runs and cells are read directly, so there is no Office library and no
 XML parser for a hostile file to attack. Jupyter notebooks come back as Markdown and code
 cells without outputs. A survey of one student's 130 course files (December 2026) found
 about half PDFs and a fifth notebooks, which set the formats. Long files come back in parts of
 about 5,000 tokens, and the text of the last few files stays in memory for 10 minutes so
-reading part 2 doesn't download again. Scanned PDFs and old `.ppt`/`.doc` files are not read.
+reading part 2 doesn't download again. Files shown on their own in the course menu (document nodes) are read through their Download
+button; OLAT names them only in the download's `Content-Disposition` header. Scanned PDFs and
+old `.ppt`/`.doc` files are not read.
 
 **Read-only.** Version 1 has no tools that change anything on OLAT. If write tools (forum
 posts, uploads) are ever added they will be opt-in and confirmed per action. Reading is not
