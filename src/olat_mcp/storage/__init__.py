@@ -1,1 +1,1 @@
-"""Where the OLAT session is kept."""
+"""Places to keep an OLAT session; each implements ``client.session.SessionStore``."""

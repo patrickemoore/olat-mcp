@@ -2,20 +2,17 @@
 
 A session is the set of cookies a browser got for lms.uzh.ch after the edu-ID sign-in.
 It is plain data so it can move between the sign-in step (a browser on the student's
-laptop) and wherever the client runs. Storage sits behind :class:`SessionStore` so the
-local server can use the OS keychain and a cloud deployment its own secret store.
+laptop) and wherever the client runs. Where it is kept is up to :mod:`olat_mcp.client.stores`.
 """
 
 from __future__ import annotations
 
-import contextlib
 import json
 import secrets
 from dataclasses import asdict, dataclass, field
 from typing import Any, Protocol
 
-import keyring
-import keyring.errors
+import httpx
 
 OLAT_HOST = "lms.uzh.ch"
 
@@ -50,6 +47,17 @@ class SessionState:
         cookies = [Cookie(**c) for c in raw.pop("cookies")]
         return cls(cookies=cookies, **raw)
 
+    def jar(self) -> httpx.Cookies:
+        """The cookies in the form httpx takes."""
+        jar = httpx.Cookies()
+        for c in self.cookies:
+            jar.set(c.name, c.value, domain=c.domain, path=c.path)
+        return jar
+
+    def update(self, jar: httpx.Cookies) -> None:
+        """Take over the cookies from ``jar``, which OLAT may have refreshed."""
+        self.cookies = [Cookie(c.name, c.value or "", c.domain, c.path) for c in jar.jar]
+
     @classmethod
     def from_browser_cookies(cls, cookies: list[dict[str, Any]]) -> SessionState:
         """Build from browser cookie dicts (Playwright, CDP), keeping only OLAT's own."""
@@ -75,47 +83,3 @@ class SessionStore(Protocol):
     def clear(self) -> None:
         """Forget the stored session."""
         ...
-
-
-class MemorySessionStore:
-    """Keeps the session in memory only (tests, one-off scripts)."""
-
-    def __init__(self, state: SessionState | None = None) -> None:
-        """Start with ``state``, if given."""
-        self._state = state
-
-    def load(self) -> SessionState | None:
-        """Return the session."""
-        return self._state
-
-    def save(self, state: SessionState) -> None:
-        """Replace the session."""
-        self._state = state
-
-    def clear(self) -> None:
-        """Drop the session."""
-        self._state = None
-
-
-class KeyringSessionStore:
-    """Keeps the session in the OS keychain (Windows Credential Manager, macOS Keychain)."""
-
-    SERVICE = "olat-mcp"
-
-    def __init__(self, account: str = "session") -> None:
-        """Use the keychain entry ``olat-mcp``/``account``."""
-        self._account = account
-
-    def load(self) -> SessionState | None:
-        """Read the session from the keychain."""
-        data = keyring.get_password(self.SERVICE, self._account)
-        return SessionState.from_json(data) if data else None
-
-    def save(self, state: SessionState) -> None:
-        """Write the session to the keychain."""
-        keyring.set_password(self.SERVICE, self._account, state.to_json())
-
-    def clear(self) -> None:
-        """Delete the keychain entry, if there is one."""
-        with contextlib.suppress(keyring.errors.PasswordDeleteError):
-            keyring.delete_password(self.SERVICE, self._account)

@@ -6,7 +6,7 @@ import respx
 
 from olat_mcp.client.auth.browser import SignInError
 from olat_mcp.client.auth.verify import verify
-from olat_mcp.olat.session import Cookie, SessionState
+from olat_mcp.client.session import Cookie, SessionState
 
 BASE = "https://lms.uzh.ch"
 STATE = SessionState([Cookie("JSESSIONID", "abc")], window_id="7")

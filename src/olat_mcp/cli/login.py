@@ -14,7 +14,7 @@ from olat_mcp.client.auth.browser import capture_session
 from olat_mcp.client.auth.verify import verify
 
 if TYPE_CHECKING:
-    from olat_mcp.olat.session import SessionState, SessionStore
+    from olat_mcp.client.session import SessionState, SessionStore
 
 
 async def sign_in(wait_seconds: float) -> SessionState:
@@ -25,9 +25,9 @@ async def sign_in(wait_seconds: float) -> SessionState:
 def open_store(project: str | None) -> tuple[SessionStore, str]:
     """Return the session store for ``project`` (keychain if None) and a description of it."""
     if project is None:
-        from olat_mcp.olat.session import KeyringSessionStore  # noqa: PLC0415
+        from olat_mcp.storage.keychain import KeychainSessionStore  # noqa: PLC0415
 
-        return KeyringSessionStore(), "this computer's keychain"
+        return KeychainSessionStore(), "this computer's keychain"
     from olat_mcp.storage import firestore  # noqa: PLC0415 - needs the cloud extra
 
     credentials = firestore.user_credentials(project)

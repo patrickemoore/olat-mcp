@@ -8,7 +8,7 @@ from cryptography.fernet import Fernet
 from firestore_fakes import FakeClient, FakeResponse
 from google.cloud import firestore
 
-from olat_mcp.olat.session import Cookie, SessionState
+from olat_mcp.client.session import Cookie, SessionState
 from olat_mcp.storage import firestore as store_module
 from olat_mcp.storage.firestore import FirestoreSessionStore
 

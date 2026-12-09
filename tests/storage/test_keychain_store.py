@@ -5,12 +5,8 @@ import pytest
 from keyring.backend import KeyringBackend
 from keyring.errors import PasswordDeleteError
 
-from olat_mcp.olat.session import (
-    Cookie,
-    KeyringSessionStore,
-    MemorySessionStore,
-    SessionState,
-)
+from olat_mcp.client.session import Cookie, SessionState
+from olat_mcp.storage.keychain import KeychainSessionStore
 
 
 class FakeKeyring(KeyringBackend):
@@ -29,34 +25,6 @@ class FakeKeyring(KeyringBackend):
         del self.data[(service, username)]
 
 
-def test_round_trip() -> None:
-    state = SessionState([Cookie("JSESSIONID", "abc")])
-    again = SessionState.from_json(state.to_json())
-    assert again == state
-    assert state.window_id.isdigit()
-
-
-def test_from_browser_cookies_keeps_only_olat() -> None:
-    state = SessionState.from_browser_cookies(
-        [
-            {"name": "JSESSIONID", "value": "s", "domain": "lms.uzh.ch", "path": "/"},
-            {"name": "_shibsession", "value": "e", "domain": ".eduid.ch", "path": "/"},
-            {"name": "x", "value": "y", "domain": ".lms.uzh.ch", "path": "/auth"},
-        ]
-    )
-    assert state.cookies == [Cookie("JSESSIONID", "s"), Cookie("x", "y", path="/auth")]
-
-
-def test_memory_store() -> None:
-    store = MemorySessionStore()
-    assert store.load() is None
-    state = SessionState([])
-    store.save(state)
-    assert store.load() is state
-    store.clear()
-    assert store.load() is None
-
-
 @pytest.fixture
 def fake_keyring() -> Iterator[FakeKeyring]:
     previous = keyring.get_keyring()
@@ -66,8 +34,8 @@ def fake_keyring() -> Iterator[FakeKeyring]:
     keyring.set_keyring(previous)
 
 
-def test_keyring_store(fake_keyring: FakeKeyring) -> None:
-    store = KeyringSessionStore()
+def test_keychain_store(fake_keyring: FakeKeyring) -> None:
+    store = KeychainSessionStore()
     assert store.load() is None
     state = SessionState([Cookie("JSESSIONID", "abc")])
     store.save(state)

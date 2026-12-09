@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+from olat_mcp.client import OlatClient
 from olat_mcp.client.auth.browser import SignInError
-from olat_mcp.olat.client import OlatClient
-from olat_mcp.olat.errors import OlatError
-from olat_mcp.olat.session import MemorySessionStore, SessionState
+from olat_mcp.client.errors import OlatError
+from olat_mcp.storage.memory import MemorySessionStore
+
+if TYPE_CHECKING:
+    from olat_mcp.client.session import SessionState
 
 
 async def verify(state: SessionState) -> SessionState:

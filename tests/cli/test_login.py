@@ -5,8 +5,10 @@ import pytest
 from cryptography.fernet import Fernet
 
 from olat_mcp.cli import login
-from olat_mcp.olat.session import Cookie, KeyringSessionStore, MemorySessionStore, SessionState
+from olat_mcp.client.session import Cookie, SessionState
 from olat_mcp.storage import firestore
+from olat_mcp.storage.keychain import KeychainSessionStore
+from olat_mcp.storage.memory import MemorySessionStore
 
 STATE = SessionState([Cookie("JSESSIONID", "abc")], window_id="7")
 
@@ -46,7 +48,7 @@ def test_logout(memory: MemorySessionStore, capsys: pytest.CaptureFixture[str]) 
 def test_open_store_defaults_to_the_keychain(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(keyring, "get_password", lambda *_: None)
     store, where = login.open_store(None)
-    assert isinstance(store, KeyringSessionStore)
+    assert isinstance(store, KeychainSessionStore)
     assert "keychain" in where
 
 

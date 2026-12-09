@@ -11,9 +11,9 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING, Protocol
 
-from olat_mcp.olat.client import COURSES_PATH
-from olat_mcp.olat.http import BASE_URL
-from olat_mcp.olat.session import SessionState
+from olat_mcp.client.base import COURSES_PATH
+from olat_mcp.client.safety import BASE_URL
+from olat_mcp.client.session import SessionState
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

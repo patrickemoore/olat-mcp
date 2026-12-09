@@ -16,7 +16,7 @@ from cryptography.fernet import Fernet, InvalidToken
 from google.auth.transport.requests import AuthorizedSession
 from google.cloud import firestore
 
-from olat_mcp.olat.session import SessionState
+from olat_mcp.client.session import SessionState
 
 if TYPE_CHECKING:
     from google.auth.credentials import Credentials
@@ -49,7 +49,7 @@ def fetch_session_key(project: str, credentials: Credentials) -> str:
 
 
 class FirestoreSessionStore:
-    """A :class:`~olat_mcp.olat.session.SessionStore` backed by one Firestore document."""
+    """A :class:`~olat_mcp.client.session.SessionStore` backed by one Firestore document."""
 
     def __init__(
         self,

@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from olat_mcp.olat.errors import ReadOnlyViolationError
+from olat_mcp.client.errors import ReadOnlyViolationError
 
 _TOKEN = re.compile(r"\s*(?:'((?:[^'\\]|\\.)*)'|\"((?:[^\"\\]|\\.)*)\"|([^,()'\"\s]+))\s*([,)])")
 _ESCAPE = re.compile(r"\\(.)")
