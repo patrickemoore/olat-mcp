@@ -183,7 +183,7 @@ which belongs to UZH.
 1. OLAT client: courses, course tree, node text, folders, downloads, forums, feeds,
    keep-alive. Done.
 2. Sign-in: `olat-mcp login` and `logout`, locally or to your own instance. Done.
-3. Cloud deployment: Cloud Run, Firestore, Secret Manager, Scheduler and budget alert in
+3. Cloud deployment: Cloud Run, Firestore, Secret Manager, Scheduler and a hard budget cap in
    OpenTofu. Done.
 4. MCP server: eight read-only tools over stdio and HTTP, owner-code sign-in for the
    connector. Done. WebDAV fast path still to do.

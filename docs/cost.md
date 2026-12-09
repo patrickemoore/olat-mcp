@@ -14,10 +14,29 @@ free tier as of December 2026; check the linked pages before relying on them.
 | [Cloud Storage](https://cloud.google.com/storage/pricing#cloud-storage-always-free) | OpenTofu state bucket in us-central1, versioned | 5 GB in US regions | A few KB |
 | Cloud Logging | Default retention | 50 GiB | Request logs only |
 
-Expected total: **USD 0**. A budget alert (default 5 in your billing currency) emails you at
-50, 90 and 100 percent. Google Cloud has no hard spending cap, so the alert, the one-instance
-limit and the owner-code sign-in in front of every OLAT call are what keep a bug or a stranger
-from running up a bill.
+Expected total: **USD 0**.
+
+## Hard spending limit
+
+Google Cloud has no built-in spending cap, so the deployment builds one (Google's documented
+pattern): a budget of 5 in your billing account's currency publishes every update to
+Pub/Sub, Pub/Sub pushes it to your service's `/budget` route (signed by a dedicated service
+account, checked like the keep-alive), and once the month's cost reaches the budget the
+service unlinks billing from its own project. Unlinking stops everything in the project, so
+nothing more can be charged. You get emails at 50 and 90 percent first, and when a forecast
+says the month will pass the budget.
+
+The honest limit of this: Google reports cost with a delay of several hours, sometimes up to
+a day, so the cap acts on old numbers. What can be spent in that gap is bounded by the setup
+itself: at most one instance with 1 vCPU, billed only while it answers. Kept busy around the
+clock, that is about USD 2 a day, and only after the free allowance is used up, which alone
+takes about two days of non-stop requests. So a runaway bug or a stranger hammering the URL
+(who still can't get past the owner code) overshoots the 5 by a few dollars at most, not by
+hundreds.
+
+To use the instance again after the cap fired, re-run the setup: it links billing again. If
+billing stays unlinked for a long time Google may delete the project's resources; your OLAT
+session and the deployment can always be recreated by re-running the setup and `login`.
 
 Free allowances for Cloud Run and Cloud Scheduler are per billing account, so running other
 projects on the same account counts against them. If Google Cloud is not an option, the same
