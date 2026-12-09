@@ -96,55 +96,41 @@ This lets you use it from your phone or claude.ai with your computer off. It run
 Cloud Run service in your own Google Cloud project and, for one student, stays within Google
 Cloud's free tier (see [Cost](#cost)).
 
-You need [OpenTofu](https://opentofu.org/docs/intro/install/) 1.11 or newer, the
-[gcloud CLI](https://cloud.google.com/sdk/docs/install), olat-mcp installed locally (steps 1
-and 2 of Option 1), a Google Cloud billing account (Google asks for a card even for
-free-tier use) and a GitHub account to sign in to your instance. Setup takes about 20
-minutes.
+You need a Google account with a billing account (Google asks for a card even for free-tier
+use; the setup links you to the form if you have none) and
+[uv](https://docs.astral.sh/uv/getting-started/installation/) on your computer. Nothing else
+to install. It takes about 10 minutes, most of it waiting.
 
-1. Create a project and link billing:
-   ```sh
-   gcloud auth login
-   gcloud auth application-default login
-   gcloud projects create olat-mcp-YOURNAME
-   gcloud billing accounts list
-   gcloud billing projects link olat-mcp-YOURNAME --billing-account=BILLING_ACCOUNT_ID
-   gcloud auth application-default set-quota-project olat-mcp-YOURNAME
-   ```
-2. Find your service URL. It is fixed before anything is deployed:
-   `https://olat-mcp-PROJECT_NUMBER.europe-west6.run.app`, where the project number comes
-   from `gcloud projects describe olat-mcp-YOURNAME --format='value(projectNumber)'`.
-3. Create a GitHub OAuth app at
-   [github.com/settings/developers](https://github.com/settings/developers) with that URL
-   as the homepage and `SERVICE_URL/auth/callback` as the callback URL. Generate a client
-   secret.
-4. Deploy:
-   ```sh
-   git clone https://github.com/patrickemoore/olat-mcp
-   cd olat-mcp/infra
-   cp example.tfvars terraform.tfvars   # then fill it in
-   export TF_VAR_github_client_secret=YOUR_CLIENT_SECRET
-   tofu init
-   tofu apply
-   ```
-5. Sign in to OLAT once from your computer. A browser opens as above; afterwards your OLAT
-   session is stored, encrypted, in your project's Firestore, using the Google credentials
-   you deployed with:
-   ```sh
-   uv tool install "olat-mcp[login,cloud] @ git+https://github.com/patrickemoore/olat-mcp"
-   olat-mcp login --project $(tofu output -raw project_id)
-   ```
-   `olat-mcp logout --project ...` deletes it again.
-6. Add your instance to your MCP client and sign in with GitHub when asked. Other clients
-   take `tofu output -raw mcp_url`. For Claude, open the link that
-   `tofu output -raw claude_connector_link` prints.
+1. Click the button and confirm. Cloud Shell opens with this repository; run the command
+   it shows:
 
-When OLAT signs you out, run step 5 again. To update, run `tofu apply` with
-`-var image=patrickemoore/olat-mcp:VERSION`. To remove everything, run `tofu destroy`.
+   [![Open in Cloud Shell](https://gstatic.com/cloudssh/images/open-btn.svg)](https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/patrickemoore/olat-mcp&cloudshell_git_branch=main&cloudshell_workspace=.&cloudshell_tutorial=infra/cloudshell.md&show=terminal)
 
-The client secret is passed as an ephemeral variable, so it goes to Secret Manager but never
-into the OpenTofu state. The state does hold the generated session key, so keep it on your
-own machine.
+   ```sh
+   ./scripts/cloudshell-setup.sh
+   ```
+
+   It creates a project, links billing, turns on the APIs, deploys with OpenTofu and prints
+   your **owner code** plus the two commands below, filled in.
+2. On your computer, sign in to OLAT once. A browser opens on lms.uzh.ch; sign in with
+   edu-ID, then paste the owner code. Only the OLAT session cookie is sent to your instance.
+   ```sh
+   uvx --from "olat-mcp[login] @ git+https://github.com/patrickemoore/olat-mcp" olat-mcp login --to SERVICE_URL
+   ```
+3. Open the "Add to Claude" link the setup printed, click Add, then Connect, and enter the
+   owner code when your instance asks for it. Other MCP clients take the printed MCP URL.
+
+When OLAT signs you out, run step 2 again (`logout --to SERVICE_URL` deletes the session).
+Re-running the setup is safe: it applies any infrastructure changes and shows the owner
+code and links again. To remove everything, delete the project in the Google Cloud
+console.
+
+Already have gcloud on your computer? `uvx --from git+https://github.com/patrickemoore/olat-mcp
+olat-mcp setup` does the same as the Cloud Shell button. To deploy by hand instead, `infra/`
+is a plain OpenTofu configuration that needs only `project_id` and `billing_account`.
+
+The OpenTofu state, which holds the generated keys, is kept in a versioned Cloud Storage bucket
+in your own project, so the setup can be re-run from anywhere.
 
 ## How it works
 
@@ -169,19 +155,17 @@ flowchart TB
     subgraph gcp[Your Google Cloud project, europe-west6]
         run["Cloud Run: olat-mcp<br/>(HTTP, scale to zero, max 1)"]
         fs[(Firestore:<br/>encrypted session)]
-        sm[(Secret Manager:<br/>keys, OAuth secret)]
+        sm[(Secret Manager:<br/>session key, owner code)]
         sched[Cloud Scheduler:<br/>keep-alive every 15 min]
     end
 
     olat[(lms.uzh.ch)]
-    github[GitHub OAuth]
 
     desktop -- stdio --> local
     local --> keyring
     local -- safe GETs --> olat
 
     web -- HTTPS + OAuth --> run
-    run -. sign-in check .-> github
     run --> fs
     run --> sm
     sched -- OIDC --> run
@@ -198,7 +182,7 @@ MCP and the server without OLAT:
 | --- | --- |
 | `olat_mcp.client` | OLAT client: `httpx` session, request pacing, HTML parsing with `selectolax`, calendar and RSS feeds |
 | `olat_mcp.storage` | Loads and saves the session cookie: OS keyring locally, Fernet-encrypted Firestore in the cloud |
-| `olat_mcp.server` | FastMCP tools over stdio or HTTP; GitHub sign-in and an allowlist of one login in the cloud |
+| `olat_mcp.server` | FastMCP tools over stdio or HTTP; in the cloud, a built-in OAuth sign-in that asks for your owner code |
 | `olat_mcp.cli` | `olat-mcp login`, `logout`, `serve`, `--version` |
 
 Tests mirror this layout under `tests/`.
@@ -305,17 +289,30 @@ removed with one command. If lms.uzh.ch ever refuses Google Cloud's IP addresses
 container runs on a small VPS (about EUR 6 a month) instead.
 
 **Stateless server, state in managed stores.** Cloud Run keeps nothing between cold starts,
-so the session cookie, the OAuth client registrations and the encryption keys live in
-Firestore and Secret Manager. Claude stays connected across cold starts.
+so the session cookie, the OAuth client registrations and the keys live in Firestore and
+Secret Manager; issued tokens are encrypted and self-contained, so nothing else is stored. Claude stays connected across cold starts.
 
 **Keep-alive instead of re-login.** OLAT ends idle sessions after a couple of hours. A Cloud
 Scheduler job sends one light authenticated request every 15 minutes, so a session lasts as
 long as OLAT allows. There is deliberately no automatic re-login on the server, since that
 would mean storing edu-ID credentials.
 
-**GitHub sign-in for the connector.** Claude's custom connectors use OAuth. FastMCP's GitHub
-provider gives that for free, and an allowlist of exactly one GitHub login means only you can
-use your instance, even if someone finds its URL.
+**An owner code instead of a third-party sign-in.** Claude's custom connectors need OAuth.
+Instead of asking every student to register an OAuth app with GitHub or Google, the instance
+is its own small OAuth server (dynamic client registration, PKCE). Its sign-in page asks for
+an owner code: 32 random characters generated at deploy time and kept in Secret Manager.
+Codes and tokens are Fernet-encrypted with keys derived from the session key, every
+authorization asks for the code again, and ten wrong codes lock the page for 15 minutes.
+This removed the slowest manual step of the setup and the need for a GitHub account.
+
+**One command to deploy.** `olat-mcp setup` (the Cloud Shell button runs it) does what used
+to be a page of instructions: create the project, link billing, enable APIs, create a state
+bucket, fetch a checksum-verified OpenTofu if none is installed, and apply `infra/` with a
+short-lived gcloud access token, so no application-default login is needed. It is
+idempotent, so it can be re-run at any time. Counted on the README steps: from about
+20 shell commands, four tools to install, a GitHub OAuth app form and a hand-edited tfvars
+file (about 20 to 30 minutes), down to one button, one command and two pastes of the owner
+code (an estimated 10 minutes, mostly waiting for the deploy).
 
 **Sign-in in your own browser, and only the OLAT session leaves it.** `olat-mcp login`
 opens Edge or Chrome (Playwright, falling back to its own Chromium) on lms.uzh.ch in a
@@ -323,11 +320,10 @@ fresh, throw-away profile. You sign in with edu-ID there, MFA included; the prog
 sees your password or codes. Once OLAT shows a signed-in page, it copies out only the
 cookies for `lms.uzh.ch`, closes the browser, and with it discards every edu-ID cookie. It
 then checks that the session works from plain HTTP before storing it. Locally it goes to
-the keychain. With `--project` it is Fernet-encrypted and written to one Firestore document
-in your own Google Cloud project, using your own `gcloud` credentials; the key is in Secret
-Manager, readable only by you and your Cloud Run service. So the public service has no
-upload endpoint at all. Playwright and the Google libraries are optional extras (`login`,
-`cloud`), so the server image does not carry a browser driver.
+the keychain. With `--to` it is sent once over HTTPS to your own instance, authorised by the
+owner code, which encrypts it into Firestore; so your computer needs no Google credentials.
+Playwright and the Google libraries are optional extras (`login`, `cloud`), so the server
+image does not carry a browser driver.
 
 **WebDAV when available.** On the UZH network or VPN, OLAT's WebDAV endpoint is faster for
 folder listings and downloads if you have set a WebDAV password. The local server detects it
@@ -355,14 +351,14 @@ What is stored, where, and who can read it:
 | OLAT session cookie (local) | OS credential store | Windows Credential Manager, macOS Keychain or Secret Service |
 | OLAT session cookie (cloud) | Firestore in your project | Fernet-encrypted; key in Secret Manager, readable only by the service's account; never logged |
 | Calendar and RSS feed tokens | Same as the session cookie | Same as the session cookie |
-| GitHub OAuth client secret, session encryption key | Secret Manager in your project | Readable only by the service's account and you; the client secret never enters the OpenTofu state |
+| Owner code, session encryption key | Secret Manager in your project, and the OpenTofu state in your own bucket | Readable only by the service's account and you |
 | Course pages and files | Not stored in the cloud | Streamed through; a short in-memory cache only |
 
 Threats considered, and how they are handled:
 
 | Threat | Mitigation |
 | --- | --- |
-| Someone finds your service URL | Every request needs a GitHub sign-in, and only your login is allowed |
+| Someone finds your service URL | Every request needs a token that only the owner code unlocks; wrong codes lock the sign-in page for 15 minutes |
 | Someone gets read access to your Firestore | The cookie is encrypted with a key they also need from Secret Manager |
 | The session cookie leaks anyway | It only works for OLAT, expires when OLAT ends the session, and can be revoked by signing out of OLAT |
 | Prompt injection in course pages, files or forum posts | Tool output is marked as untrusted content; there are no write tools to abuse |
@@ -371,7 +367,7 @@ Threats considered, and how they are handled:
 | Leaked secrets in the repository | Nothing secret is committed; CI deploys without key files |
 
 To revoke access at any time, sign out of OLAT in your browser, or delete the stored session
-(`olat-mcp logout`, or `tofu destroy` for the cloud setup).
+(`olat-mcp logout`, or delete the Google Cloud project for the cloud setup).
 
 ## UZH rules and how this tool stays inside them
 
@@ -415,14 +411,15 @@ free tier as of December 2026; check the linked pages before relying on them.
 | --- | --- | --- | --- |
 | [Cloud Run](https://cloud.google.com/run/pricing) | Scale to zero, at most 1 instance, 1 vCPU, 512 MiB, request-based billing | 2 million requests, 180,000 vCPU-seconds, 360,000 GiB-seconds | ~3,000 keep-alive requests plus your questions; a few thousand vCPU-seconds |
 | [Cloud Scheduler](https://cloud.google.com/scheduler/pricing) | 1 job, every 15 minutes | 3 jobs per billing account | 1 job |
-| [Firestore](https://cloud.google.com/free/docs/free-cloud-features) | `(default)` database, native mode | 1 GiB, 50,000 reads and 20,000 writes a day | One session document and the OAuth clients |
+| [Firestore](https://cloud.google.com/free/docs/free-cloud-features) | `(default)` database, native mode | 1 GiB, 50,000 reads and 20,000 writes a day | One session document and the OAuth client registrations |
 | [Secret Manager](https://cloud.google.com/free/docs/free-cloud-features) | 2 secrets, 1 version each | 6 active versions, 10,000 accesses | A few accesses per cold start |
 | [Artifact Registry](https://cloud.google.com/free/docs/free-cloud-features) | Remote repository caching the image from ghcr.io, keeps 2 versions | 0.5 GB | ~0.1 GB |
+| [Cloud Storage](https://cloud.google.com/storage/pricing#cloud-storage-always-free) | OpenTofu state bucket in us-central1, versioned | 5 GB in US regions | A few KB |
 | Cloud Logging | Default retention | 50 GiB | Request logs only |
 
 Expected total: **USD 0**. A budget alert (default 5 in your billing currency) emails you at
 50, 90 and 100 percent. Google Cloud has no hard spending cap, so the alert, the one-instance
-limit and the GitHub sign-in in front of every OLAT call are what keep a bug or a stranger
+limit and the owner-code sign-in in front of every OLAT call are what keep a bug or a stranger
 from running up a bill.
 
 Free allowances for Cloud Run and Cloud Scheduler are per billing account, so running other
@@ -435,8 +432,9 @@ container on a small VPS costs about EUR 6 a month.
    keep-alive. Done.
 2. Local MCP server over stdio, `olat-mcp login`, WebDAV fast path.
 3. Cloud deployment: Cloud Run, Firestore, Secret Manager, Scheduler and budget alert in
-   OpenTofu; GitHub sign-in for the connector.
-4. Self-host kit: one `tofu apply`, pre-filled connector link, tested by a second student.
+   OpenTofu; owner-code sign-in for the connector.
+4. Self-host kit: Cloud Shell button and `olat-mcp setup`, pre-filled connector link, tested
+   by a second student.
 5. Releases on GitHub Container Registry, PyPI and the MCP Registry.
 
 Open questions being measured along the way: OLAT's real idle timeout and absolute session
