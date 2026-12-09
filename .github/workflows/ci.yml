@@ -137,21 +137,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
-  container:
-    name: Container build
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Build image
-        run: docker build --tag olat-mcp:ci .
-      - name: Smoke test
-        run: docker run --rm olat-mcp:ci --version
-      - name: HTTP endpoint smoke test
-        run: python3 scripts/container_smoke.py olat-mcp:ci
-
   web:
     name: Setup page and extension
     runs-on: ubuntu-latest
@@ -204,8 +189,8 @@ jobs:
           npm ci
           npm run check
 
-  ts-container:
-    name: TypeScript container build
+  container:
+    name: Container build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -216,18 +201,18 @@ jobs:
         # BuildKit reads Dockerfile.ts.dockerignore, which lets ts/ into the context.
         env:
           DOCKER_BUILDKIT: "1"
-        run: docker build --file Dockerfile.ts --tag olat-mcp-ts:ci .
+        run: docker build --file Dockerfile.ts --tag olat-mcp:ci .
       - name: Smoke test
-        run: docker run --rm olat-mcp-ts:ci --version
+        run: docker run --rm olat-mcp:ci --version
       - name: HTTP endpoint smoke test
-        run: python3 scripts/ts_container_smoke.py olat-mcp-ts:ci
+        run: python3 scripts/ts_container_smoke.py olat-mcp:ci
 
   # Every check above, including the end-to-end tests, must pass before anything is published.
   # Publish jobs depend on this job only, so a new check is added in one place.
   checks:
     name: All checks
     if: always()
-    needs: [lint, test, history, infra, container, web, ts, ts-container]
+    needs: [lint, test, history, infra, web, ts, container]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -249,6 +234,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Tag and server version match
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: grep -qxF "export const VERSION = \"${GITHUB_REF_NAME#v}\";" ts/src/version.ts
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -266,9 +254,11 @@ jobs:
             type=sha
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
+      # The TypeScript server; BuildKit reads Dockerfile.ts.dockerignore for its context.
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
+          file: Dockerfile.ts
           platforms: linux/amd64
           push: true
           tags: ${{ steps.meta.outputs.tags }}

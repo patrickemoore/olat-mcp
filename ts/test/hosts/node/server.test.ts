@@ -1,9 +1,8 @@
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, expect, test } from "vitest";
-import { createNodeServer, storeFor } from "../../../src/hosts/node/server.ts";
+import { createNodeServer } from "../../../src/hosts/node/server.ts";
 import type { NodeSettings } from "../../../src/hosts/node/settings.ts";
-import { FirestoreStore } from "../../../src/storage/firestore.ts";
 import { MemoryStore } from "../../../src/storage/memory.ts";
 import { KEEPALIVE, oidc, testKeys } from "../../support/google.ts";
 
@@ -12,7 +11,9 @@ const SETTINGS: NodeSettings = {
   ownerCode: "owner-code-that-is-long-enough",
   sessionKey: "a-session-key-that-is-long-enough-0123456789",
   keepaliveServiceAccount: KEEPALIVE,
+  budgetServiceAccount: undefined,
   googleCloudProject: undefined,
+  firestoreEmulatorHost: undefined,
   port: 0,
 };
 const STATE = JSON.stringify({
@@ -74,7 +75,20 @@ test("an error in a route is a 500", async () => {
   expect((await fetch(`${url}/keepalive`, { method: "POST", headers: auth })).status).toBe(500);
 });
 
-test("Firestore on Cloud Run, memory elsewhere", () => {
-  expect(storeFor(SETTINGS)).toBeInstanceOf(MemoryStore);
-  expect(storeFor({ ...SETTINGS, googleCloudProject: "p" })).toBeInstanceOf(FirestoreStore);
+test("/budget is served when its account and the project are set", async () => {
+  const budget = "budget@project.iam.gserviceaccount.com";
+  const url = await start(() => true, {
+    ...SETTINGS,
+    budgetServiceAccount: budget,
+    googleCloudProject: "my-project",
+  });
+  expect((await fetch(`${url}/budget`, { method: "POST" })).status).toBe(401);
+  const auth = { Authorization: `Bearer ${await oidc({ email: budget })}` };
+  expect((await fetch(`${url}/budget`, { method: "POST", headers: auth })).status).toBe(400);
+  expect((await fetch(`${url}/keepalive`, { method: "POST" })).status).toBe(401);
+});
+
+test("without the budget's account there is no /budget", async () => {
+  const url = await start(() => true);
+  expect((await fetch(`${url}/budget`, { method: "POST" })).status).toBe(404);
 });

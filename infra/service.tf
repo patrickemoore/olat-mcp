@@ -30,7 +30,7 @@ resource "google_cloud_run_v2_service" "this" {
 
   # MCP clients cannot send Google IAM tokens. The app authenticates every
   # request itself: its own OAuth server, gated by the owner code, for /mcp;
-  # and a Google OIDC token for /keepalive.
+  # and a Google OIDC token for /keepalive and /budget.
   invoker_iam_disabled = true
 
   template {

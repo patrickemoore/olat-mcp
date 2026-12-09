@@ -13,11 +13,13 @@ export interface FirestoreOptions {
   project: string;
   token: TokenProvider;
   collection?: string;
+  /** The REST API's root; a Firestore emulator's instead of Google's. */
+  api?: string;
   fetch?: typeof fetch;
   now?: () => number;
 }
 
-const API = "https://firestore.googleapis.com/v1";
+export const API = "https://firestore.googleapis.com/v1";
 export const COLLECTION = "olat-mcp-store";
 
 interface Document {
@@ -33,7 +35,7 @@ export class FirestoreStore implements Store {
   constructor(opts: FirestoreOptions) {
     this.opts = opts;
     const collection = opts.collection ?? COLLECTION;
-    this.base = `${API}/projects/${opts.project}/databases/(default)/documents/${collection}`;
+    this.base = `${opts.api ?? API}/projects/${opts.project}/databases/(default)/documents/${collection}`;
     // Called as a plain function: Workers refuse fetch called as a method of another object.
     this.fetch = opts.fetch ?? ((input, init) => fetch(input, init));
     this.now = opts.now ?? Date.now;

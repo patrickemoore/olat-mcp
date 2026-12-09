@@ -12,8 +12,20 @@ test("settings from the environment", () => {
   expect(settings.baseUrl).toBe("https://olat-mcp-abc.a.run.app");
   expect(settings.googleCloudProject).toBe("my-project");
   expect(settings.keepaliveServiceAccount).toBeUndefined();
+  expect(settings.budgetServiceAccount).toBeUndefined();
+  expect(settings.firestoreEmulatorHost).toBeUndefined();
   expect(settings.port).toBe(9000);
   expect(settingsFromEnv(ENV).port).toBe(8080);
+});
+
+test("the budget's account and a Firestore emulator are read when set", () => {
+  const settings = settingsFromEnv({
+    ...ENV,
+    OLAT_MCP_BUDGET_SERVICE_ACCOUNT: "budget@p.iam.gserviceaccount.com",
+    FIRESTORE_EMULATOR_HOST: "127.0.0.1:8681",
+  });
+  expect(settings.budgetServiceAccount).toBe("budget@p.iam.gserviceaccount.com");
+  expect(settings.firestoreEmulatorHost).toBe("127.0.0.1:8681");
 });
 
 test("missing variables are named", () => {

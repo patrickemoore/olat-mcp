@@ -45,7 +45,10 @@ pattern): a budget of 5 in your billing account's currency publishes every updat
 Pub/Sub, Pub/Sub pushes it to your service's `/budget` route (signed by a dedicated service
 account, checked like the keep-alive), and once the month's cost reaches the budget the
 service unlinks billing from its own project. Unlinking stops everything in the project, so
-nothing more can be charged. You get emails at 50 and 90 percent first, and when a forecast
+nothing more can be charged. If unlinking fails, the route answers with an error and Pub/Sub
+retries the push (every 10 seconds at first, backing off to 10 minutes, for up to a day).
+The route is part of the server itself (`ts/src/hosts/google/budget.ts`; releases up to 0.2.0
+ran the same logic in Python), so it cannot be switched off separately from the service. You get emails at 50 and 90 percent first, and when a forecast
 says the month will pass the budget.
 
 The honest limit of this: Google reports cost with a delay of several hours, sometimes up to

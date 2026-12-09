@@ -16,16 +16,21 @@ uv run deptry src       # unused or undeclared dependencies
 ```
 
 CI runs all of these on every push and pull request, on Python 3.12 and 3.13, plus
-`tofu fmt`, `tofu validate` and `tflint` on `infra/` and a container build with a smoke test.
+`tofu fmt`, `tofu validate` and `tflint` on `infra/`, `npm run check` in `ts/` (the
+TypeScript server) and a build of its container image (`Dockerfile.ts`) with a smoke test.
 It fails on any lint finding, formatting difference, type error, failing test, dead code,
 unused dependency, or branch coverage below 90%. Ruff runs with every rule enabled and mypy
 runs in strict mode; the few exceptions are listed in `pyproject.toml` with a reason.
 To keep modules small, files may have at most 100 lines and functions at most 20
 (`scripts/check_size.py`). Commits are checked too: every commit must be authored and
 committed by the maintainer and carry no trailers.
-Dependabot keeps actions, Python packages, the base image and the Google provider current.
-Every push to `main` and every version tag publishes the container image to
-`ghcr.io/patrickemoore/olat-mcp`.
+Dependabot keeps actions, Python and npm packages, the base image and the Google provider
+current. Every push to `main` and every version tag publishes the container image to
+`ghcr.io/patrickemoore/olat-mcp`. Since the TypeScript port, that image is the TypeScript
+server (`Dockerfile.ts`, run as `serve --http`); the Python package stays on PyPI for the
+setup and login commands. `olat-mcp setup` deploys the image tagged with its own version,
+by digest, so an instance changes server only when it is set up again from a newer release.
+On a version tag, the publish job also checks that `ts/src/version.ts` names the same version.
 
 ## Testing and verification
 
@@ -45,9 +50,12 @@ Tests never contact lms.uzh.ch. They run in three layers, all in CI:
   extension in headless Chromium against a fake Worker. Run them with
   `cd web && npm ci && npm run check` and `uv run pytest -m browser tests/web`. See
   [setup without a terminal](no-terminal.md).
-- **Container smoke test** (`scripts/container_smoke.py`) starts the built image and checks
-  that `/mcp` asks for a token, that the metadata it points to answers, and that
-  `/keepalive` refuses unauthenticated calls.
+- **Container smoke test** (`scripts/ts_container_smoke.py`) starts the built image with
+  Cloud Run's settings and its store pointed at a stand-in Firestore emulator
+  (`FIRESTORE_EMULATOR_HOST`, served by `scripts/ts_fake_firestore.py`). It checks that
+  `/mcp` asks for a token, that `/keepalive`, `/budget` and `/session` refuse
+  unauthenticated calls, that `/session` takes the owner code, and that the owner-code
+  OAuth flow ends in a working `initialize`, with all state kept in "Firestore".
 
 Because the fake site can only be as right as our idea of OLAT, two checks run against the
 real lms.uzh.ch with your own account. Neither runs in CI, and neither stores anything.

@@ -70,3 +70,18 @@ test("uses the global fetch and clock by default", () => {
     FirestoreStore,
   );
 });
+
+test("talks to another API root, such as an emulator's, when given one", async () => {
+  const fake = fakeFirestore();
+  const api = "http://127.0.0.1:8681/v1";
+  const store = new FirestoreStore({
+    project: "p",
+    token: async () => "owner",
+    api,
+    fetch: fake.fetcher,
+  });
+  await store.get("k");
+  expect(fake.calls[0]?.url).toBe(
+    `${api}/projects/p/databases/(default)/documents/olat-mcp-store/k`,
+  );
+});

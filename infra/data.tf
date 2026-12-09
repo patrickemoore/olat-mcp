@@ -9,8 +9,8 @@ resource "google_firestore_database" "default" {
   depends_on = [google_project_service.this]
 }
 
-# Fernet key for the OLAT session and the OAuth client store in Firestore.
-# olat-mcp login reads it with your own credentials to encrypt the session.
+# Master secret of the service: it derives the keys that encrypt the OLAT session
+# and its OAuth state in Firestore from it.
 resource "random_bytes" "session_key" {
   length = 32
 }

@@ -8,7 +8,7 @@ const call = (authorization?: string) =>
       method: "POST",
       headers: authorization ? { Authorization: authorization } : {},
     }),
-    KEEPALIVE,
+    { email: KEEPALIVE },
     testKeys,
   );
 
@@ -46,4 +46,20 @@ test("tokens with another key, algorithm or a bad signature are refused", async 
   const token = await oidc();
   expect((await call(`Bearer ${token.slice(0, -4)}AAAA`))?.status).toBe(403);
   expect((await call(`Bearer ${token.split(".").slice(0, 2).join(".")}.!!`))?.status).toBe(403);
+});
+
+test("with an audience, only tokens naming it are accepted", async () => {
+  const caller = { email: KEEPALIVE, audience: "https://olat-mcp-abc.a.run.app" };
+  const check = async (aud: unknown) => {
+    const token = await oidc({ aud });
+    const request = new Request("https://x.example/budget", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return (await refusal(request, caller, testKeys))?.status ?? null;
+  };
+  expect(await check("https://olat-mcp-abc.a.run.app")).toBeNull();
+  expect(await check(["https://other.example", "https://olat-mcp-abc.a.run.app"])).toBeNull();
+  expect(await check("https://elsewhere.example")).toBe(403);
+  expect(await check(["https://elsewhere.example"])).toBe(403);
 });
