@@ -64,7 +64,7 @@ async def test_keepalive_rejects_other_callers(
     assert olat.touched == 0
 
 
-@pytest.mark.parametrize("audience", [BASE, f"{BASE}/keepalive"])
+@pytest.mark.parametrize("audience", [BASE, "https://olat-mcp-7a37q2hq3a-oa.a.run.app"])
 async def test_keepalive_touches_olat(
     http: httpx.AsyncClient, olat: FakeSession, audience: str
 ) -> None:

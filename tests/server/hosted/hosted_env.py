@@ -61,10 +61,12 @@ OTHER_CALLERS = [
     ("Bearer not-a-jwt", 403),
     (f"Bearer {oidc(email='someone@example.com')}", 403),
     (f"Bearer {oidc(email_verified=False)}", 403),
-    (f"Bearer {oidc(aud='https://elsewhere.example')}", 403),
     (f"Bearer {oidc(iss='https://evil.example')}", 403),
 ]
 """Authorization headers (or none) that no Google-called route accepts, with the status."""
+WRONG_AUDIENCE = (f"Bearer {oidc(aud='https://elsewhere.example')}", 403)
+"""Refused by routes that check the audience (``/budget``), not by ``/keepalive``."""
+AUDIENCE_CALLERS = [*OTHER_CALLERS, WRONG_AUDIENCE]
 
 
 class FakeGoogle:

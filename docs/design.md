@@ -145,7 +145,9 @@ Secret Manager; issued tokens are encrypted and self-contained, so nothing else 
 Monitoring uptime check sends one light authenticated request every 15 minutes from three
 regions, so a session lasts as long as OLAT allows. The service is public at the network
 level, so the `/keepalive` route checks the Google-signed OIDC token of the project's
-Monitoring service agent (signature, audience and account) itself, and answers 503 once the OLAT session is gone. There is deliberately no automatic
+Monitoring service agent (signature and account; its audience is a run.app URL the service
+cannot know) itself, and answers 503 once the OLAT session is gone. There is deliberately no
+automatic
 re-login on the server, since that would mean storing edu-ID credentials. Cloud Scheduler
 was the first choice, but in a Google Workspace organization its API refused every call,
 even from a project Owner whose IAM check passed, so the keep-alive moved to an uptime

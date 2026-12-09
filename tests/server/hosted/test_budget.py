@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 import httpx
 import pytest
-from hosted_env import BASE, BUDGET, OTHER_CALLERS, SETTINGS, FakeGoogle, StaticKeys, oidc, push
+from hosted_env import AUDIENCE_CALLERS, BASE, BUDGET, SETTINGS, FakeGoogle, StaticKeys, oidc, push
 from owner_fakes import FakeFirestore
 
 from olat_mcp.server.hosted import build_hosted_server
@@ -39,7 +39,9 @@ async def http(google: FakeGoogle) -> AsyncIterator[httpx.AsyncClient]:
         yield client
 
 
-@pytest.mark.parametrize(("authorization", "status"), [*OTHER_CALLERS, (f"Bearer {oidc()}", 403)])
+@pytest.mark.parametrize(
+    ("authorization", "status"), [*AUDIENCE_CALLERS, (f"Bearer {oidc()}", 403)]
+)
 async def test_budget_rejects_other_callers(
     http: httpx.AsyncClient, google: FakeGoogle, authorization: str | None, status: int
 ) -> None:
