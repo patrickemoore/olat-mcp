@@ -1,30 +1,34 @@
-# Keeps the OLAT session from idling out. Cloud Scheduler gives three jobs per
-# billing account for free; each run wakes the service for about a second.
-resource "google_service_account" "keepalive" {
-  account_id   = "${local.name}-keepalive"
-  display_name = "olat-mcp keep-alive caller"
-
-  depends_on = [google_project_service.this]
+# Keeps the OLAT session from idling out. A Cloud Monitoring uptime check calls
+# /keepalive every 15 minutes from three regions with an OIDC token of the
+# project's Monitoring service agent; uptime checks are free at this volume.
+# (Cloud Scheduler was the first choice, but its API refused every call in a
+# Google Workspace organization even with Owner rights.)
+locals {
+  keepalive_caller = "service-${data.google_project.this.number}@gcp-sa-monitoring-notification.iam.gserviceaccount.com"
 }
 
-resource "google_cloud_scheduler_job" "keepalive" {
-  name             = "${local.name}-keepalive"
-  region           = var.region
-  schedule         = var.keepalive_schedule
-  time_zone        = "Europe/Zurich"
-  attempt_deadline = "60s"
+resource "google_monitoring_uptime_check_config" "keepalive" {
+  display_name     = "${local.name} keep-alive"
+  period           = "900s"
+  timeout          = "30s"
+  selected_regions = ["EUROPE", "USA_OREGON", "USA_VIRGINIA"]
 
-  retry_config {
-    retry_count = 0
+  monitored_resource {
+    type = "cloud_run_revision"
+    labels = {
+      project_id   = var.project_id
+      service_name = google_cloud_run_v2_service.this.name
+      location     = var.region
+    }
   }
 
-  http_target {
-    uri         = "${google_cloud_run_v2_service.this.uri}/keepalive"
-    http_method = "POST"
+  http_check {
+    path           = "/keepalive"
+    request_method = "POST"
+    use_ssl        = true
 
-    oidc_token {
-      service_account_email = google_service_account.keepalive.email
-      audience              = local.base_url
+    service_agent_authentication {
+      type = "OIDC_TOKEN"
     }
   }
 

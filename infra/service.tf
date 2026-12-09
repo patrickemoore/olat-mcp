@@ -66,7 +66,7 @@ resource "google_cloud_run_v2_service" "this" {
       }
       env {
         name  = "OLAT_MCP_KEEPALIVE_SERVICE_ACCOUNT"
-        value = google_service_account.keepalive.email
+        value = local.keepalive_caller
       }
       env {
         name  = "OLAT_MCP_BUDGET_SERVICE_ACCOUNT"

@@ -64,8 +64,11 @@ async def test_keepalive_rejects_other_callers(
     assert olat.touched == 0
 
 
-async def test_keepalive_touches_olat(http: httpx.AsyncClient, olat: FakeSession) -> None:
-    auth = {"Authorization": f"Bearer {oidc()}"}
+@pytest.mark.parametrize("audience", [BASE, f"{BASE}/keepalive"])
+async def test_keepalive_touches_olat(
+    http: httpx.AsyncClient, olat: FakeSession, audience: str
+) -> None:
+    auth = {"Authorization": f"Bearer {oidc(aud=audience)}"}
     assert (await http.post("/keepalive", headers=auth)).status_code == 204
     olat.alive = False
     assert (await http.post("/keepalive", headers=auth)).status_code == 503

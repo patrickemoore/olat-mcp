@@ -6,8 +6,8 @@ free tier as of December 2026; check the linked pages before relying on them.
 
 | Service | Setting | Free allowance | Use for one student, per month |
 | --- | --- | --- | --- |
-| [Cloud Run](https://cloud.google.com/run/pricing) | Scale to zero, at most 1 instance, 1 vCPU, 512 MiB, request-based billing | 2 million requests, 180,000 vCPU-seconds, 360,000 GiB-seconds | ~3,000 keep-alive requests plus your questions; a few thousand vCPU-seconds |
-| [Cloud Scheduler](https://cloud.google.com/scheduler/pricing) | 1 job, every 15 minutes | 3 jobs per billing account | 1 job |
+| [Cloud Run](https://cloud.google.com/run/pricing) | Scale to zero, at most 1 instance, 1 vCPU, 512 MiB, request-based billing | 2 million requests, 180,000 vCPU-seconds, 360,000 GiB-seconds | ~8,600 keep-alive requests plus your questions; a few thousand vCPU-seconds |
+| [Cloud Monitoring](https://cloud.google.com/monitoring/pricing) | 1 uptime check, every 15 minutes from 3 regions | 1 million uptime check runs per billing account | ~8,600 runs |
 | [Firestore](https://cloud.google.com/free/docs/free-cloud-features) | `(default)` database, native mode | 1 GiB, 50,000 reads and 20,000 writes a day | One session document and the OAuth client registrations |
 | [Secret Manager](https://cloud.google.com/free/docs/free-cloud-features) | 2 secrets, 1 version each | 6 active versions, 10,000 accesses | A few accesses per cold start |
 | [Artifact Registry](https://cloud.google.com/free/docs/free-cloud-features) | Remote repository caching the image from ghcr.io, keeps 2 versions | 0.5 GB | ~0.1 GB |
@@ -38,7 +38,7 @@ To use the instance again after the cap fired, re-run the setup: it links billin
 billing stays unlinked for a long time Google may delete the project's resources; your OLAT
 session and the deployment can always be recreated by re-running the setup and `login`.
 
-Free allowances for Cloud Run and Cloud Scheduler are per billing account, so running other
+Free allowances for Cloud Run and uptime checks are per billing account, so running other
 projects on the same account counts against them. If Google Cloud is not an option, the same
 container on a small VPS costs about EUR 6 a month.
 
