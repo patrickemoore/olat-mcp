@@ -41,8 +41,10 @@ async def setup_tab(cloud: FakeCloud) -> AsyncIterator[tuple[Page, Instance]]:
     """The setup page in a browser with the extension and an OLAT session cookie."""
     instance = Instance()
     async with playwright_api.async_playwright() as p:
+        # Chromium's new headless mode loads extensions; the default headless shell does not.
         context = await p.chromium.launch_persistent_context(
             "",
+            channel="chromium",
             executable_path=os.environ.get("OLAT_MCP_CHROMIUM"),
             args=[f"--disable-extensions-except={EXTENSION}", f"--load-extension={EXTENSION}"],
         )
