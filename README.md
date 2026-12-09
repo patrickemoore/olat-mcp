@@ -312,8 +312,8 @@ Firestore and Secret Manager. Claude stays connected across cold starts.
 Scheduler job sends one light authenticated request every 15 minutes, so a session lasts as
 long as OLAT allows. The service is public at the network level, so the `/keepalive` route
 checks the scheduler's Google-signed OIDC token (signature, audience and service account)
-itself, and answers 503 once the OLAT session is gone. There is deliberately no automatic re-login on the server, since that
-would mean storing edu-ID credentials.
+itself, and answers 503 once the OLAT session is gone. There is deliberately no automatic
+re-login on the server, since that would mean storing edu-ID credentials.
 
 **GitHub sign-in for the connector.** Claude's custom connectors use OAuth. FastMCP's GitHub
 provider gives that for free, and an allowlist of exactly one GitHub login means only you can
