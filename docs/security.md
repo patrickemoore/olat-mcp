@@ -52,7 +52,7 @@ characters; codes are single use and refresh tokens rotate; sealed values carry 
 so a code can't be used as a token; each purpose has its own key derived with HKDF; the
 consent page names the redirect host and sets a strict CSP; client ids can't address other
 Firestore documents; `/keepalive` and the budget route accept only Google-signed tokens of
-their own service account; the OLAT client only ever talks to `https://lms.uzh.ch` and checks
+their own service account (the budget route also checks the audience); the OLAT client only ever talks to `https://lms.uzh.ch` and checks
 every redirect; downloads can't leave the download folder; CI actions are pinned by SHA,
 permissions are read-only except in the publish jobs, and no untrusted input reaches a shell.
 

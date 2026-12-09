@@ -36,10 +36,16 @@ NO_STAND_INS = GoogleStandIns()
 
 
 class GoogleCaller:
-    """Accepts only OIDC tokens for one of ``audience`` that Google issued to ``email``."""
+    """Accepts only OIDC tokens that Google issued to ``email``, for one of ``audience``.
+
+    ``audience=None`` skips the audience check, for callers whose audience we cannot know.
+    """
 
     def __init__(
-        self, audience: str | tuple[str, ...], email: str, jwks: jwt.PyJWKClient | None = None
+        self,
+        audience: str | tuple[str, ...] | None,
+        email: str,
+        jwks: jwt.PyJWKClient | None = None,
     ) -> None:
         """Trust Google's signing keys, or ``jwks`` in tests."""
         self._audience = audience
@@ -55,7 +61,7 @@ class GoogleCaller:
                 algorithms=["RS256"],
                 audience=self._audience,
                 issuer=GOOGLE_ISSUERS,
-                options={"require": REQUIRED_CLAIMS},
+                options={"require": REQUIRED_CLAIMS, "verify_aud": self._audience is not None},
             )
         except jwt.PyJWTError as error:
             refused(token, str(error))

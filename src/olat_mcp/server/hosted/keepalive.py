@@ -1,7 +1,9 @@
 """``POST /keepalive``: an uptime check touches the OLAT session so it does not idle out.
 
 Cloud Monitoring calls it every 15 minutes with an OIDC token of the project's Monitoring
-service agent. The token's audience is the service URL, with or without the path.
+service agent. Its audience is the service's own run.app URL with a hash in it, which the
+service cannot know without a deploy cycle, so only the signature and the account are checked:
+Google issues tokens for that per-project agent only to this project's uptime checks.
 """
 
 from __future__ import annotations
@@ -27,8 +29,7 @@ class KeepAlive:
         self, settings: HostedSettings, session: OlatSession, jwks: jwt.PyJWKClient | None = None
     ) -> None:
         """Accept only the uptime check's OIDC tokens, signed by Google (or ``jwks`` in tests)."""
-        audience = (settings.base_url, f"{settings.base_url}/keepalive")
-        self.caller = GoogleCaller(audience, settings.keepalive_service_account, jwks)
+        self.caller = GoogleCaller(None, settings.keepalive_service_account, jwks)
         self._session = session
 
     async def handle(self, request: Request) -> Response:
