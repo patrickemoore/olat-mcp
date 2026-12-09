@@ -13,6 +13,7 @@ from hosted_env import BASE, ENV, SETTINGS, StaticKeys
 from owner_fakes import FakeFirestore
 
 from olat_mcp.server.hosted import build_hosted_server
+from olat_mcp.server.hosted.google_caller import GoogleStandIns
 from olat_mcp.server.session import OlatSession
 from olat_mcp.storage.memory import MemorySessionStore
 
@@ -31,7 +32,11 @@ INIT = {
 async def _hosted() -> AsyncIterator[httpx.AsyncClient]:
     db: Any = FakeFirestore()
     server = build_hosted_server(
-        SETTINGS, OlatSession(MemorySessionStore), MemorySessionStore(), db, jwks=StaticKeys()
+        SETTINGS,
+        OlatSession(MemorySessionStore),
+        MemorySessionStore(),
+        db,
+        GoogleStandIns(StaticKeys()),
     )
     app = server.http_app(path="/mcp", stateless_http=True)
     transport = httpx.ASGITransport(app=app)
