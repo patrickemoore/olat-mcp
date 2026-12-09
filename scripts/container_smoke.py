@@ -18,10 +18,8 @@ PORT = 18080  # on the host; the server listens on its default 8080 in the conta
 BASE = f"http://127.0.0.1:{PORT}/"
 ENV = [
     f"OLAT_MCP_BASE_URL={BASE}",
-    "OLAT_MCP_GITHUB_CLIENT_ID=Ov23liexample",
-    "OLAT_MCP_GITHUB_CLIENT_SECRET=github-secret",
-    "OLAT_MCP_ALLOWED_GITHUB_LOGIN=Student",
-    "OLAT_MCP_SESSION_KEY=a-long-random-deployment-secret",
+    "OLAT_MCP_OWNER_CODE=owner-code-that-is-long-enough",
+    "OLAT_MCP_SESSION_KEY=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
     "OLAT_MCP_KEEPALIVE_SERVICE_ACCOUNT=keepalive@project.iam.gserviceaccount.com",
     "GOOGLE_CLOUD_PROJECT=my-project",
     "FIRESTORE_EMULATOR_HOST=127.0.0.1:9",
@@ -76,8 +74,9 @@ def _check() -> None:
     status, _, body = _request(url)
     servers = json.loads(body).get("authorization_servers") if status == HTTPStatus.OK else None
     _expect(f"GET {url} {status}, authorization servers {servers}", ok=servers == [BASE])
-    status, _, _ = _request(BASE + "keepalive", b"")
-    _expect(f"POST /keepalive {status}", ok=status == HTTPStatus.UNAUTHORIZED)
+    for path in ("keepalive", "session"):
+        status, _, _ = _request(BASE + path, b"{}")
+        _expect(f"POST /{path} without credentials {status}", ok=status == HTTPStatus.UNAUTHORIZED)
 
 
 def main(image: str) -> int:
