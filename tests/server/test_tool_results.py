@@ -3,8 +3,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-from fake_olat import COURSE, FakeOlat, call
 from fastmcp import Client
+from stub_client import COURSE, FakeOlat, call
 
 from olat_mcp.server import session
 from olat_mcp.server.app import build_server

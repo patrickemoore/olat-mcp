@@ -3,9 +3,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-from fake_olat import FakeOlat, call
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
+from stub_client import FakeOlat, call
 
 from olat_mcp.client import NotFoundError, SessionExpiredError
 from olat_mcp.server import session
