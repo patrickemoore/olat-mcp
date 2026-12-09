@@ -100,3 +100,6 @@ jobs:
         run: docker build --tag olat-mcp:ci .
       - name: Smoke test
         run: docker run --rm olat-mcp:ci --version
+      - name: Debug
+        if: failure()
+        run: docker run --rm --entrypoint sh olat-mcp:ci -c 'cat /app/.venv/pyvenv.cfg; ls -la /app/.venv/bin | head; ls -la /app/.venv/lib/*/site-packages; python -c "import sys; print(sys.path)"'
