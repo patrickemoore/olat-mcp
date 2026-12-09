@@ -20,14 +20,27 @@ Read-only. Early development. A personal project, not affiliated with UZH or fre
 
 ## What it does
 
-`list_courses`, `course_tree`, `read_node`, `list_folder`, `read_file` (the text of PDFs,
-slides, Word and Excel files and notebooks, in folders or on their own in the menu), `download_file`, `whats_new`,
-`forum_threads`, `read_thread`, `deadlines` (upcoming task and test deadlines across your
-courses), `grades` (results and feedback), `changes` (what is new since a date) and
-`session_status`, plus `search` and `fetch`, the
-pair ChatGPT's deep research uses. When the session runs out, every tool says to run
-`olat-mcp login`, so the assistant can tell you in the chat. Courses can be named by key or by part of the title
-("ATAI"). Every result links back to the OLAT page.
+Every tool is read-only.
+
+| Tool | What it returns |
+| --- | --- |
+| `list_courses` | Your courses, with their keys |
+| `course_tree` | A course's menu: each node's id, title and type |
+| `read_node` | A course page, info or news node as Markdown |
+| `list_folder` | The files and subfolders of a folder node |
+| `read_file` | The text of a PDF, slide deck, Word or Excel file, notebook or text file, in parts if long |
+| `download_file` | Saves a file to your Downloads folder (only when it runs on your computer) |
+| `forum_threads` | A forum's threads, newest activity first |
+| `read_thread` | The posts of one forum thread |
+| `whats_new` | Recent files, posts and news from the courses you subscribe to |
+| `changes` | New or updated threads, files and pages since a time |
+| `deadlines` | Task and test deadlines, soonest first, with your status |
+| `grades` | Results and feedback for tasks, tests and assessments |
+| `session_status` | Whether your OLAT session still works |
+| `search`, `fetch` | Find pages, files and threads by words, and read one in full (used by ChatGPT's deep research) |
+
+Courses can be named by key or by part of the title ("ATAI"). Every result links back to the
+OLAT page. When the session runs out, the tools say to run `olat-mcp login`.
 
 OLAT's REST API is closed to students, so olat-mcp uses the normal web pages with your session
 cookie, like a browser would. It only fetches stable links, one request at a time.
