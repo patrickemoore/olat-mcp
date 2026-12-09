@@ -11,6 +11,7 @@ from olat_mcp.client.errors import NotFoundError, OlatError
 from olat_mcp.client.folders.parse import FolderEntry, parse_folder
 from olat_mcp.client.parsing.content import parse_node_content
 from olat_mcp.client.safety import BASE_URL
+from olat_mcp.client.transfer import fetch_file
 
 _DEFAULT_MAX_DOWNLOAD = 200 * 1024 * 1024
 
@@ -64,14 +65,4 @@ class FoldersApi(ClientBase):
         if target is None:
             msg = "OLAT did not hand out a download link"
             raise OlatError(msg)
-        return name, await self._read(target, name, max_bytes)
-
-    async def _read(self, target: str, name: str, max_bytes: int) -> bytes:
-        data = bytearray()
-        async with self._http.stream(target) as response:
-            async for chunk in response.aiter_bytes():
-                data += chunk
-                if len(data) > max_bytes:
-                    msg = f"{name} is larger than {max_bytes} bytes"
-                    raise OlatError(msg)
-        return bytes(data)
+        return name, (await fetch_file(self._http, target, max_bytes))[0]

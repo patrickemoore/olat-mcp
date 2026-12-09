@@ -9,6 +9,8 @@ from helpers import LEAF, course_page, fixture
 
 from fake_olat.data import (
     COURSE,
+    DOCUMENT,
+    DOCUMENT_EVENT,
     FOLDER,
     FORUM,
     HOME_ID,
@@ -62,6 +64,9 @@ def _node_page(node: str, sub: str | None) -> str | None:
         FOLDER: fixture("folder.html"),
         FORUM: e2e_fixture("forum.html"),
         TASK: fixture("task.html"),
+        DOCUMENT: "<div class='o_cnd_run'><a href='javascript:;' onclick=\"o_XHREvent("
+        f"'{DOCUMENT_EVENT}',true,true,'cid','run.download','_csrf','csrf-doc'); return false;\">"
+        "Download</a></div>",
     }
     content = contents.get(node, "<p>Welcome to the example course.</p>")
     return course_page(content, expanded=node in {PROJECT, *PROJECT_CHILDREN})

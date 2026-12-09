@@ -7,7 +7,17 @@ from typing import TYPE_CHECKING
 import httpx
 from helpers import commands, fixture
 
-from fake_olat.data import BASE, DOWNLOADS, FILES, ICAL_URL, PAGE_SRC, RSS_URL, THREAD_URL
+from fake_olat.data import (
+    BASE,
+    DOCUMENT_EVENT,
+    DOWNLOADS,
+    FILE_NAMES,
+    FILES,
+    ICAL_URL,
+    PAGE_SRC,
+    RSS_URL,
+    THREAD_URL,
+)
 from fake_olat.pages import e2e_fixture
 
 if TYPE_CHECKING:
@@ -46,13 +56,17 @@ EVENTS: dict[tuple[str, str], tuple[str, Answer]] = {
     ("/auth/1:2:3:ofo_100:fid/", "tab"): ("csrf-courses", _tab),
     ("/auth/1:2:5:ofo_300:fid/", "select"): ("csrf-forum", _select),
     ("/auth/7:1:2:2:1/", "taid"): ("csrf-noti", _taid),
+    (DOCUMENT_EVENT, "cid"): ("csrf-doc", _download({"run.download": "/m/dl-vocab/"})),
 } | {(action, "download"): (csrf, _download(rows)) for action, (csrf, rows) in DOWNLOADS.items()}
 
 
 def resource(path: str) -> httpx.Response | None:
     """A mapper resource or token feed; these work without a session."""
     if path in FILES:
-        return httpx.Response(200, content=FILES[path], headers={"content-type": "application/pdf"})
+        headers = {"content-type": "application/octet-stream"}
+        if path in FILE_NAMES:
+            headers["content-disposition"] = f"attachment; filename*=UTF-8''{FILE_NAMES[path]}"
+        return httpx.Response(200, content=FILES[path], headers=headers)
     texts = {
         PAGE_SRC: ("page.html", "text/html; charset=utf-8"),
         RSS_URL.removeprefix(BASE): ("feed.rss", "application/rss+xml"),

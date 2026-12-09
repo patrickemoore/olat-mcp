@@ -63,3 +63,25 @@ def docx(paragraphs: list[str]) -> bytes:
     """A .docx skeleton with the given paragraphs."""
     body = "".join(_paragraph("w", p) for p in paragraphs) + "<w:p/>"
     return _zip({"word/document.xml": f"<w:document><w:body>{body}</w:body></w:document>"})
+
+
+def xlsx(rows: list[list[str]]) -> bytes:
+    """A one-sheet .xlsx: the first column as shared strings, the rest inline or numbers."""
+    shared = [row[0] for row in rows]
+    cells = [
+        f'<row r="{r}"><c r="A{r}" t="s"><v>{r - 1}</v></c>'
+        + "".join(_xlsx_cell(value) for value in row[1:])
+        + "</row>"
+        for r, row in enumerate(rows, 1)
+    ]
+    strings = "".join(f"<si><r><t>{s}</t></r></si>" for s in shared)
+    sheet = f"<worksheet><sheetData>{''.join(cells)}</sheetData></worksheet>"
+    return _zip(
+        {"xl/sharedStrings.xml": f"<sst>{strings}</sst>", "xl/worksheets/sheet1.xml": sheet}
+    )
+
+
+def _xlsx_cell(value: str) -> str:
+    if value.isdigit():
+        return f"<c><v>{value}</v></c>"
+    return f'<c t="inlineStr"><is><t>{value}</t></is></c>' if value else "<c/>"

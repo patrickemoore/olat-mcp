@@ -19,15 +19,15 @@ _RUN = re.compile(r"<(a|w):t(?: [^>]*)?>([^<]*)</\1:t>")
 
 def slides(data: bytes) -> list[str]:
     """The text of each slide of a .pptx, in slide order."""
-    with _open(data) as pack:
+    with open_package(data) as pack:
         names = sorted((int(m[1]), m[0]) for n in pack.namelist() if (m := _SLIDE.fullmatch(n)))
-        return ["\n".join(_lines(_part(pack, name))) for _, name in names]
+        return ["\n".join(_lines(read_part(pack, name))) for _, name in names]
 
 
 def paragraphs(data: bytes) -> list[str]:
     """The paragraphs of a .docx, in document order."""
-    with _open(data) as pack:
-        return _lines(_part(pack, "word/document.xml"))
+    with open_package(data) as pack:
+        return _lines(read_part(pack, "word/document.xml"))
 
 
 def _lines(xml: str) -> list[str]:
@@ -35,7 +35,8 @@ def _lines(xml: str) -> list[str]:
     return [line for line in found if line.strip()]
 
 
-def _open(data: bytes) -> zipfile.ZipFile:
+def open_package(data: bytes) -> zipfile.ZipFile:
+    """Open an Office file, which is a zip package."""
     try:
         return zipfile.ZipFile(BytesIO(data))
     except zipfile.BadZipFile as exc:
@@ -43,7 +44,8 @@ def _open(data: bytes) -> zipfile.ZipFile:
         raise ValueError(msg) from exc
 
 
-def _part(pack: zipfile.ZipFile, name: str) -> str:
+def read_part(pack: zipfile.ZipFile, name: str) -> str:
+    """One XML part of the package as text, refusing parts that unpack too large."""
     try:
         info = pack.getinfo(name)
     except KeyError as exc:

@@ -75,22 +75,22 @@ _ALLOWED_FORM_EVENTS: dict[str, re.Pattern[str]] = {
     "select": _DIGITS,  # open a forum thread from the thread table
     "tab": re.compile(r"^(My|Closed|Favorits)$"),  # tabs on the course list
 }
+_ALLOWED_COMPONENT_EVENTS: dict[str, re.Pattern[str]] = {
+    "taid": _DIGITS,  # tabs on the subscriptions page (to show the personal RSS feed URL)
+    "cid": re.compile(r"^run\.download$"),  # download button of a document node
+}
 
 
 def assert_read_only(event: FormEvent | ComponentEvent) -> None:
     """Raise unless ``event`` is on the read-only allow-list."""
-    if isinstance(event, ComponentEvent):
-        # Switching tabs on the subscriptions page (to show the personal RSS feed URL).
-        if set(event.params) - {"_csrf"} == {"taid"} and _DIGITS.match(event.params["taid"]):
+    component = isinstance(event, ComponentEvent)
+    allowed = _ALLOWED_COMPONENT_EVENTS if component else _ALLOWED_FORM_EVENTS
+    params = {k: v for k, v in event.params.items() if k != "_csrf"}
+    if len(params) == 1:
+        ((key, value),) = params.items()
+        pattern = allowed.get(key)
+        if pattern and pattern.match(value):
             return
-    else:
-        params = {k: v for k, v in event.params.items() if k != "_csrf"}
-        if len(params) == 1:
-            ((key, value),) = params.items()
-            pattern = _ALLOWED_FORM_EVENTS.get(key)
-            if pattern and pattern.match(value):
-                return
-        msg = f"form event {sorted(params)} is not on the read-only allow-list"
-        raise ReadOnlyViolationError(msg)
-    msg = f"component event {sorted(event.params)} is not on the read-only allow-list"
+    kind = "component" if component else "form"
+    msg = f"{kind} event {sorted(params)} is not on the read-only allow-list"
     raise ReadOnlyViolationError(msg)

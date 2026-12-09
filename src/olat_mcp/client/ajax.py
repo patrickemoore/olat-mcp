@@ -20,8 +20,8 @@ def event_request(page_html: str, event: FormEvent | ComponentEvent) -> tuple[st
     """Check ``event`` and return the URL and form data that fire it from ``page_html``."""
     assert_read_only(event)
     if isinstance(event, ComponentEvent):
-        csrf = _CSRF.search(page_html)
-        action, data = event.url, {**event.params, "_csrf": csrf.group(1) if csrf else ""}
+        csrf = event.params.get("_csrf") or ((m := _CSRF.search(page_html)) and m.group(1))
+        action, data = event.url, {**event.params, "_csrf": csrf or ""}
     else:
         action, data = _form_request(page_html, event)
     if not action.startswith("/auth/"):

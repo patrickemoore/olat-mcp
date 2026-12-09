@@ -66,3 +66,14 @@ async def test_fetch_a_file_and_a_thread(
     assert thread["title"] == "Exam?"
     assert thread["text"] == "### Exam?\n\nA, 1.12.2026\n\nWhen?"
     assert thread["metadata"]["kind"] == "thread"
+
+
+async def test_fetch_a_document_node(
+    olat_session: OlatSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    menu = [*TREE, TreeNode("5", "Vocab", "document", 1, "1", has_children=False)]
+    monkeypatch.setitem(ANSWERS, "course_tree", menu)
+    monkeypatch.setitem(ANSWERS, "read_document", ("v.txt", b"casa"))
+    doc = await call(olat_session, "fetch", id=f"{KEY}/5")
+    assert (doc["title"], doc["text"]) == ("v.txt", "casa")
+    assert doc["metadata"] == {"kind": "document", "course": KEY, "node": "5", "parts": "1"}
