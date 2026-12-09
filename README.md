@@ -1,5 +1,9 @@
 # olat-mcp
 
+[![CI](https://github.com/patrickemoore/olat-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/patrickemoore/olat-mcp/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.12%20%7C%203.13-blue)](pyproject.toml)
+
 An [MCP](https://modelcontextprotocol.io) server for OLAT at the University of Zurich
 ([lms.uzh.ch](https://lms.uzh.ch), which runs OpenOLAT). It lets an MCP client list your
 courses, browse course menus, read pages and folders, and download files, using your own
@@ -27,24 +31,63 @@ replays OLAT's AJAX component URLs, which are tied to UI state and can trigger a
 **Read-only.** Version 1 has no tools that change anything on OLAT. If write tools (forum
 posts, uploads) are ever added they will be opt-in and confirmed per action.
 
-**Local only.** The server runs on your own machine over stdio. Your session cookie is stored
-in the operating system's credential store via `keyring` (Windows Credential Manager, macOS
-Keychain, Secret Service on Linux), never in a plain file. Your edu-ID password is never seen
+**Your instance, your session.** Each student runs their own copy: either locally over
+stdio, or as their own Cloud Run service in their own Google Cloud project, deployed with
+the OpenTofu config in `infra/`. Nobody operates a shared service, so no one else ever holds
+your OLAT session. Locally the session cookie is kept in the operating system's credential
+store via `keyring` (Windows Credential Manager, macOS Keychain, Secret Service on Linux);
+on Cloud Run it is stored encrypted in your own project and never logged. Your edu-ID password is never seen
 or stored.
 
 **WebDAV when available.** On the UZH network or VPN, OLAT's WebDAV endpoint is used for
 folder listings and downloads if you have set a WebDAV password. It is detected
 automatically; the server never asks you to connect to the VPN.
 
-**Polite to the server.** Requests are rate-limited and cached per user, and the server only
-fetches what you ask for. Course material is never shared between users, since some courses
+**Polite to the server.** One request at a time, at least half a second apart, and only for
+what you ask for; no crawling. Course material is never shared between users, since some courses
 forbid redistribution.
 
-**No hosted version for now.** A hosted service would need students to hand their OLAT
-session to a third party, which UZH's IT regulations and the SWITCH edu-ID terms of use do
-not allow. The design for an operator-blind hosted mode (confidential computing with
-attested key release) is parked until that changes, for example if UZH enables OpenOLAT's
-built-in MCP endpoint.
+**No shared hosted service.** A service run by one person for many students would need
+students to hand their OLAT session to a third party, which UZH's IT regulations and the
+SWITCH edu-ID terms of use do not allow. Per-student deployment avoids that, and keeps the
+cost within Google Cloud's free tier for one user.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    client[MCP client] -- stdio or HTTPS --> server[olat-mcp server]
+    server --> core[OLAT client: httpx + selectolax]
+    core -- session cookie, safe GETs --> olat[(lms.uzh.ch)]
+    core -. WebDAV, on UZH network only .-> olat
+    signin[One-time edu-ID sign-in in a browser] -- session cookie --> store[(keyring, or encrypted in your own GCP project)]
+    store --> core
+```
+
+## UZH rules and how this tool stays inside them
+
+This is how I read the rules that apply at UZH. It is my reading, not legal advice and not a statement from UZH.
+
+| Rule | What it says | How olat-mcp handles it |
+| --- | --- | --- |
+| [REIM](https://zi.uzh.ch/dam/jcr:3a941333-9e3b-4b63-972d-aec488f79d6c/REIM_2024-11-05.pdf) § 20 (1) | Passwords and other means of authentication, including tokens and keys, must not be passed on; passwords are stored encrypted | Your OLAT session cookie and feed tokens stay in your own Google Cloud project, encrypted. Nobody else runs your instance or holds your session |
+| REIM § 20 (2) | Keep passwords confidential, don't reuse them | The tool never sees your edu-ID password |
+| REIM § 11 (5) | Confidential UZH information only in UZH-approved applications | Course material is not stored in the cloud; it streams through |
+| REIM § 24, § 17 | Disrupting servers is misuse; central IT can block accounts | One request at a time, at least 0.5 s apart, only when you ask; no crawling |
+| [edu-ID terms](https://eduid.ch/tou) § 5.3 | Username, password and other factors must not be passed on or made accessible to third parties | You sign in with edu-ID in your own browser. Only the lms.uzh.ch session is handed to your instance; edu-ID cookies are never stored |
+| edu-ID terms § 5.4 | You are responsible for everything done with your account | You deploy and own your instance |
+| [OLAT rules of use](https://zi.uzh.ch/en/support/e-learning-and-examination/regulations/terms-olat-exams.html) | Study and teaching use only; respect copyright and data protection | For your own studies only. Course content is never shared between users |
+
+What this means for the design:
+
+1. One instance per student, on Cloud Run in your own Google Cloud project. There is no shared service.
+2. Sign-in happens only in your browser. There is no automatic re-login on the server: when the OLAT session ends, you sign in again and hand over the new session.
+3. The session cookie is Fernet-encrypted in your own Firestore, with a key only your service can read, and is never logged.
+4. The MCP endpoint needs authentication bound to you. Don't share its URL or token.
+5. Read-only. Keep-alive is one light request at an interval well under OLAT's idle timeout.
+6. No course files or pages are stored at rest in the cloud.
+7. To revoke, delete the stored session or sign out of OLAT.
+8. Default region is europe-west6 (Zurich).
 
 ## Development
 
@@ -58,10 +101,17 @@ uv run mypy
 uv run pytest --cov
 ```
 
-CI runs the same checks on every push and pull request, on Python 3.12 and 3.13, and fails
-on any lint finding, formatting difference, type error, failing test or coverage below 80%.
-Ruff runs with every rule enabled and mypy runs in strict mode; exceptions are listed in
-`pyproject.toml` with a reason.
+```sh
+uv run vulture          # dead code
+uv run deptry src       # unused or undeclared dependencies
+```
+
+CI runs all of these on every push and pull request, on Python 3.12 and 3.13, plus
+`tofu fmt`, `tofu validate` and `tflint` on `infra/` and a container build with a smoke test.
+It fails on any lint finding, formatting difference, type error, failing test, dead code,
+unused dependency, or branch coverage below 90%. Ruff runs with every rule enabled and mypy
+runs in strict mode; the few exceptions are listed in `pyproject.toml` with a reason.
+Dependabot keeps actions, Python packages, the base image and the Google provider current.
 
 Tests never contact lms.uzh.ch. Tests that need a real signed-in session are marked `live`,
 are skipped by default, and can be run locally with `uv run pytest -m live`.

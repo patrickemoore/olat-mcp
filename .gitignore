@@ -13,3 +13,9 @@ htmlcov/
 .ruff_cache/
 .env
 *.cookie
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!example.tfvars
+.terraform.lock.hcl.bak

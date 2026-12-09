@@ -14,12 +14,7 @@ classifiers = [
     "Programming Language :: Python :: 3.13",
     "Typing :: Typed",
 ]
-dependencies = [
-    "httpx>=0.28",
-    "keyring>=25",
-    "mcp>=1.20",
-    "selectolax>=0.3.27",
-]
+dependencies = []
 
 [project.urls]
 Repository = "https://github.com/patrickemoore/olat-mcp"
@@ -29,12 +24,14 @@ olat-mcp = "olat_mcp.__main__:main"
 
 [dependency-groups]
 dev = [
+    "deptry>=0.23",
     "mypy>=1.18",
     "pytest>=8.4",
     "pytest-asyncio>=1.2",
     "pytest-cov>=7",
     "respx>=0.22",
     "ruff>=0.14",
+    "vulture>=2.14",
 ]
 
 [build-system]
@@ -90,7 +87,14 @@ source = ["olat_mcp"]
 branch = true
 
 [tool.coverage.report]
-fail_under = 80
+fail_under = 90
 show_missing = true
 skip_covered = true
 exclude_also = ["if TYPE_CHECKING:", "if __name__ == .__main__.:"]
+
+[tool.vulture]
+paths = ["src"]
+min_confidence = 60
+
+[tool.deptry]
+known_first_party = ["olat_mcp"]

@@ -34,6 +34,10 @@ jobs:
         run: uv run ruff format --check --diff
       - name: Mypy
         run: uv run mypy
+      - name: Dead code
+        run: uv run vulture
+      - name: Unused or missing dependencies
+        run: uv run deptry src
       - name: Build
         run: uv build
 
@@ -54,3 +58,45 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: uv sync
       - run: uv run pytest --cov --cov-report=term-missing
+
+  infra:
+    name: OpenTofu
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: 1.13.11
+          tofu_wrapper: false
+      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
+      - name: Format
+        run: tofu fmt -check -recursive -diff
+      - name: Validate
+        run: |
+          tofu init -backend=false -input=false
+          tofu validate
+      - name: TFLint
+        run: |
+          tflint --init
+          tflint --format=compact
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  container:
+    name: Container build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build image
+        run: docker build --tag olat-mcp:ci .
+      - name: Smoke test
+        run: docker run --rm olat-mcp:ci --version
