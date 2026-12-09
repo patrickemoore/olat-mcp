@@ -14,7 +14,11 @@ classifiers = [
     "Programming Language :: Python :: 3.13",
     "Typing :: Typed",
 ]
-dependencies = []
+dependencies = [
+    "httpx>=0.29.0",
+    "keyring>=25.7.0",
+    "selectolax>=1.0.2",
+]
 
 [project.urls]
 Repository = "https://github.com/patrickemoore/olat-mcp"
@@ -93,7 +97,7 @@ skip_covered = true
 exclude_also = ["if TYPE_CHECKING:", "if __name__ == .__main__.:"]
 
 [tool.vulture]
-paths = ["src"]
+paths = ["src", "tests"]
 min_confidence = 60
 
 [tool.deptry]
