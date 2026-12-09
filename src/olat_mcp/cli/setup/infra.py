@@ -8,9 +8,9 @@ import tarfile
 from pathlib import Path
 
 from olat_mcp.cli.setup.net import fetch
+from olat_mcp.cli.setup.release import ARCHIVE
 from olat_mcp.cli.setup.runner import SetupError, say
 
-ARCHIVE = "https://github.com/patrickemoore/olat-mcp/archive/refs/heads/main.tar.gz"
 OVERRIDE = """terraform {{
   backend "gcs" {{
     bucket = "{bucket}"
@@ -31,7 +31,7 @@ def prepare(infra: str | None, cache: Path, bucket: str) -> Path:
 
 
 def download(cache: Path) -> Path:
-    """Download the main branch and extract only its ``infra`` folder into ``cache``."""
+    """Download this release's source and extract only its ``infra`` folder into ``cache``."""
     say("Downloading the deployment configuration...")
     data = fetch(ARCHIVE)
     target = cache / "source"

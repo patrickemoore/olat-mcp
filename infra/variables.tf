@@ -17,9 +17,8 @@ variable "region" {
 variable "image" {
   description = "Container image on ghcr.io, pulled through an Artifact Registry remote repository."
   type        = string
-  # Every push to main publishes :main; :latest only exists after a v* tag.
-  # Switch this to a version tag at the first release.
-  default = "patrickemoore/olat-mcp:main"
+  # Setup passes the exact release image by digest; this default only serves manual applies.
+  default = "patrickemoore/olat-mcp:latest"
 }
 
 variable "budget_amount" {

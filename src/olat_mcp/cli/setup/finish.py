@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import sys
 
-TARBALL = "https://github.com/patrickemoore/olat-mcp/archive/refs/heads/main.tar.gz"
-SETUP = f"uvx --from {TARBALL} olat-mcp setup"
+from olat_mcp.cli.setup.release import VERSION
+
+SETUP = f"uvx olat-mcp=={VERSION} setup"
 LOGIN = (
-    # A tarball, not git+: some laptops have no git, and older git cannot fetch this repository.
     # The owner code rides after "#", so the student never copies it on its own.
-    f'uvx --from "olat-mcp[login] @ {TARBALL}" olat-mcp login --to "{{service_url}}#{{code}}"'
+    f'uvx --from "olat-mcp[login]=={VERSION}" olat-mcp login --to "{{service_url}}#{{code}}"'
 )
 UV = (
     "  (No uv yet? macOS/Linux: curl -LsSf https://astral.sh/uv/install.sh | sh\n"

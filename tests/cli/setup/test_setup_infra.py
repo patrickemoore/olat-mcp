@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 import pytest
 from setup_fakes import serve
 
+from olat_mcp import __version__
 from olat_mcp.cli.setup import infra
 from olat_mcp.cli.setup.runner import SetupError
 
@@ -29,7 +30,7 @@ def archive() -> bytes:
 
 
 def test_download_extracts_only_infra(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    serve(monkeypatch, {"main.tar.gz": archive()})
+    serve(monkeypatch, {f"/refs/tags/v{__version__}.tar.gz": archive()})
     cache = tmp_path / "cache"
     (cache / "source" / "infra").mkdir(parents=True)
     (cache / "source" / "infra" / "stale.tf").touch()

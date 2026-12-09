@@ -71,8 +71,10 @@ Known and accepted:
 - `/keepalive` checks the token's signature and account, not its audience: the uptime check
   names the service's hashed run.app URL, which the service can't know. The account is your
   project's own Monitoring service agent.
-- The service runs the `main` image and setup downloads `main`. Once releases are tagged,
-  both should pin a release. The Docker base images are pinned by digest and OpenTofu
+- Setup deploys one release end to end: `uvx olat-mcp setup` installs the newest PyPI
+  release, which deploys that version's image by digest and that version's tagged OpenTofu
+  configuration, and prints commands pinned to it. Releases only publish after every CI check
+  passes. The Docker base images are pinned by digest and OpenTofu
   providers by hash in `infra/.terraform.lock.hcl`; Dependabot keeps both current.
 
 ## UZH rules

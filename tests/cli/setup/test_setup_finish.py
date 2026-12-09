@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from olat_mcp import __version__
 from olat_mcp.cli.setup import finish
 
 if TYPE_CHECKING:
@@ -24,9 +25,10 @@ def test_finish_text(capsys: pytest.CaptureFixture[str]) -> None:
     finish.show(OUTPUTS, 125)
     out = capsys.readouterr().out
     assert (
-        'uvx --from "olat-mcp[login] @ https://github.com/patrickemoore/olat-mcp/archive/refs/heads/main.tar.gz"'
+        f'uvx --from "olat-mcp[login]=={__version__}"'
         ' olat-mcp login --to "https://s.run.app#ABCD-1234"\n'
     ) in out
+    assert f"run: uvx olat-mcp=={__version__} setup" in out
     assert "click\nAdd, then Connect" in out
     assert "Claude on another browser: https://claude.ai/x" in out
     assert out.rstrip().endswith("Setup took 2m 05s.")
