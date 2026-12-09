@@ -40,14 +40,3 @@ class FakeClient:
     def document(self, name: str) -> FakeDoc:
         self.path.append(name)
         return self.doc
-
-
-class FakeResponse:
-    def __init__(self, data: dict[str, Any]) -> None:
-        self._data = data
-
-    def raise_for_status(self) -> None:
-        pass
-
-    def json(self) -> dict[str, Any]:
-        return self._data
