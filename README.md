@@ -41,7 +41,7 @@ You need a UZH edu-ID and [uv](https://docs.astral.sh/uv/getting-started/install
 
 1. Install it:
    ```sh
-   uv tool install "olat-mcp[login] @ git+https://github.com/patrickemoore/olat-mcp"
+   uv tool install "olat-mcp[login] @ https://github.com/patrickemoore/olat-mcp/archive/refs/heads/main.tar.gz"
    ```
 2. Sign in. Edge or Chrome opens on lms.uzh.ch; sign in with edu-ID as usual.
    ```sh
@@ -59,14 +59,15 @@ When OLAT signs you out, run `olat-mcp login` again.
 
 You need a Google account with billing set up. Google asks for a card even for the free tier.
 
-1. Click the button. Cloud Shell opens; run `./scripts/cloudshell-setup.sh`. It creates a
-   project, deploys, and prints your service URL, an owner code and an "Add to Claude" link.
-
-   [![Open in Cloud Shell](https://gstatic.com/cloudssh/images/open-btn.svg)](https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/patrickemoore/olat-mcp&cloudshell_git_branch=main&cloudshell_workspace=.&cloudshell_tutorial=infra/cloudshell.md&show=terminal)
-
+1. Open [Cloud Shell](https://shell.cloud.google.com/?show=terminal) (click Authorize if it
+   asks) and paste this. It creates a project, links billing, deploys with a hard spending
+   limit, and prints your service URL, an owner code and an "Add to Claude" link:
+   ```sh
+   uvx --from https://github.com/patrickemoore/olat-mcp/archive/refs/heads/main.tar.gz olat-mcp setup
+   ```
 2. On your computer, sign in to OLAT and send the session to your instance:
    ```sh
-   uvx --from "olat-mcp[login] @ git+https://github.com/patrickemoore/olat-mcp" olat-mcp login --to SERVICE_URL
+   uvx --from "olat-mcp[login] @ https://github.com/patrickemoore/olat-mcp/archive/refs/heads/main.tar.gz" olat-mcp login --to SERVICE_URL
    ```
 3. Open the "Add to Claude" link and enter the owner code when asked. Using ChatGPT? Add
    the MCP URL as a custom MCP server with OAuth and enter the owner code; see

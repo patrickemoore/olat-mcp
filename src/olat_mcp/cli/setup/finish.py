@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import sys
 
+TARBALL = "https://github.com/patrickemoore/olat-mcp/archive/refs/heads/main.tar.gz"
+SETUP = f"uvx --from {TARBALL} olat-mcp setup"
 LOGIN = (
-    'uvx --from "olat-mcp[login] @ git+https://github.com/patrickemoore/olat-mcp"'
-    " olat-mcp login --to {service_url}"
+    # A tarball, not git+: some laptops have no git, and older git cannot fetch this repository.
+    f'uvx --from "olat-mcp[login] @ {TARBALL}" olat-mcp login --to {{service_url}}'
 )
 
 
@@ -22,7 +24,7 @@ def text(outputs: dict[str, str], seconds: float) -> str:
 Your olat-mcp instance is running at {outputs["service_url"]}
 
 Your owner code: {outputs["owner_code"]}
-(keep it private; you need it twice below and can see it again by re-running setup)
+(keep it private; you need it twice below. To see it again, re-run: {SETUP})
 
 Step A, on your own computer (needs uv, https://docs.astral.sh/uv/):
   {LOGIN.format(service_url=outputs["service_url"])}

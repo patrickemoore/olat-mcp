@@ -8,7 +8,7 @@ from setup_fakes import FakeRunner
 from olat_mcp.cli.setup import gcloud
 from olat_mcp.cli.setup.runner import SetupError
 
-ACCOUNT = "gcloud config get-value account"
+ACCOUNT = "gcloud auth list --filter=status:ACTIVE --format=value(account)"
 
 
 def test_missing_gcloud_points_to_cloud_shell() -> None:
@@ -22,11 +22,18 @@ def test_signed_in_account_is_used() -> None:
     assert runner.streamed == []
 
 
-def test_signs_in_when_no_account() -> None:
-    runner = FakeRunner({ACCOUNT: ["(unset)", "me@example.com"]})
+def test_signs_in_when_no_account(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("CLOUD_SHELL", raising=False)
+    runner = FakeRunner({ACCOUNT: ["", "me@example.com"]})
     gcloud.ensure_account(runner)
     assert runner.streamed == ["gcloud auth login"]
     assert runner.calls.count(ACCOUNT) == 2
+
+
+def test_cloud_shell_without_credentials_explains(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CLOUD_SHELL", "true")
+    with pytest.raises(SetupError, match="ephemeral mode"):
+        gcloud.ensure_account(FakeRunner({ACCOUNT: ""}))
 
 
 def test_new_project_id() -> None:
