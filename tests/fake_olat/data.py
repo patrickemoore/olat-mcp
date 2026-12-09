@@ -15,6 +15,7 @@ COURSE, OTHER_COURSE, FINISHED_COURSE = "1001", "1002", "1003"
 # Menu of COURSE: 10 root > 11 page, 12 structure (> 21, 22 collapsed), 13 folder, 14 forum.
 ROOT, PAGE, PROJECT, FOLDER, FORUM = "10", "11", "12", "13", "14"
 PROJECT_CHILDREN = ("21", "22")
+TASK = "22"  # the task node inside PROJECT, with a deadline and a grade
 
 PAGE_SRC = "/m/0a1b2c3d/page.html"  # the single page shown in an iframe by node PAGE
 SUBFOLDER = "Slides"

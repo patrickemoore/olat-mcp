@@ -18,6 +18,7 @@ from fake_olat.data import (
     PROJECT,
     PROJECT_CHILDREN,
     SUBFOLDER,
+    TASK,
 )
 
 E2E_FIXTURES = Path(__file__).parents[1] / "e2e" / "fixtures"
@@ -60,6 +61,7 @@ def _node_page(node: str, sub: str | None) -> str | None:
         PROJECT: "<p>Everything about the project.</p>",
         FOLDER: fixture("folder.html"),
         FORUM: e2e_fixture("forum.html"),
+        TASK: fixture("task.html"),
     }
     content = contents.get(node, "<p>Welcome to the example course.</p>")
     return course_page(content, expanded=node in {PROJECT, *PROJECT_CHILDREN})

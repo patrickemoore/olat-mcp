@@ -21,8 +21,10 @@ Read-only. Early development. A personal project, not affiliated with UZH or fre
 ## What it does
 
 `list_courses`, `course_tree`, `read_node`, `list_folder`, `download_file`, `whats_new`,
-`forum_threads` and `read_thread`, plus `search` and `fetch`, the pair ChatGPT's deep research
-uses. Courses can be named by key or by part of the title
+`forum_threads`, `read_thread`, `deadlines` (upcoming task and test deadlines across your
+courses), `grades` (results and feedback) and `session_status`, plus `search` and `fetch`, the
+pair ChatGPT's deep research uses. When the session runs out, every tool says to run
+`olat-mcp login`, so the assistant can tell you in the chat. Courses can be named by key or by part of the title
 ("ATAI"). Every result links back to the OLAT page.
 
 OLAT's REST API is closed to students, so olat-mcp uses the normal web pages with your session
