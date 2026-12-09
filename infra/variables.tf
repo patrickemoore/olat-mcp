@@ -23,7 +23,7 @@ variable "image" {
 }
 
 variable "budget_amount" {
-  description = "Monthly budget in your billing account's currency. Alerts at 50, 90 and 100 percent."
+  description = "Hard monthly limit in your billing account's currency. Emails at 50 and 90 percent; at 100 percent the service unlinks billing, which stops the project."
   type        = number
   default     = 5
 }

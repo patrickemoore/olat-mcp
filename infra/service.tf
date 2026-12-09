@@ -69,6 +69,10 @@ resource "google_cloud_run_v2_service" "this" {
         value = google_service_account.keepalive.email
       }
       env {
+        name  = "OLAT_MCP_BUDGET_SERVICE_ACCOUNT"
+        value = google_service_account.budget.email
+      }
+      env {
         name = "OLAT_MCP_OWNER_CODE"
         value_source {
           secret_key_ref {

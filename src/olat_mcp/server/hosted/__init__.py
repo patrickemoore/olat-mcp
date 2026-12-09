@@ -8,6 +8,8 @@ from typing import TYPE_CHECKING
 from google.cloud import firestore
 
 from olat_mcp.server.app import build_server
+from olat_mcp.server.hosted.budget import BudgetCap
+from olat_mcp.server.hosted.google_caller import NO_STAND_INS, GoogleStandIns
 from olat_mcp.server.hosted.keepalive import KeepAlive
 from olat_mcp.server.hosted.owner_auth import build_owner_auth
 from olat_mcp.server.hosted.settings import HostedSettings
@@ -17,7 +19,6 @@ from olat_mcp.storage.firestore import FirestoreSessionStore
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    import jwt
     from fastmcp import FastMCP
 
     from olat_mcp.client import SessionStore
@@ -28,11 +29,11 @@ def build_hosted_server(
     session: OlatSession,
     store: SessionStore,
     db: firestore.Client,
-    jwks: jwt.PyJWKClient | None = None,
+    google: GoogleStandIns = NO_STAND_INS,
 ) -> FastMCP:
-    """The MCP server with owner-code sign-in, ``/session`` into ``store``, and ``/keepalive``.
+    """The MCP server with owner-code sign-in, ``/session``, ``/keepalive`` and ``/budget``.
 
-    ``db`` keeps the OAuth client registrations.
+    ``db`` keeps the OAuth client registrations; ``google`` stands in for Google in tests.
     """
     auth = build_owner_auth(
         base_url=settings.base_url,
@@ -42,8 +43,10 @@ def build_hosted_server(
         firestore_client=db,
     )
     server = build_server(session, auth=auth)
-    keepalive = KeepAlive(settings, session, jwks)
+    keepalive = KeepAlive(settings, session, google.jwks)
     server.custom_route("/keepalive", methods=["POST"])(keepalive.handle)
+    budget = BudgetCap(settings, google.jwks, google.transport)
+    server.custom_route("/budget", methods=["POST"])(budget.handle)
     return server
 
 

@@ -22,6 +22,7 @@ class HostedSettings:
     owner_code: str
     session_key: str
     keepalive_service_account: str
+    budget_service_account: str
     google_cloud_project: str
 
     @classmethod

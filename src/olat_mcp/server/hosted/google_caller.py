@@ -1,0 +1,67 @@
+"""Checks that a request comes from one of our own Google service accounts.
+
+The service is public at the Google IAM level (Claude cannot send Google tokens), so routes
+called by Google (Cloud Scheduler, Pub/Sub) check the caller's Google-signed OIDC token here.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+import jwt
+from starlette.responses import Response
+
+if TYPE_CHECKING:
+    import httpx
+    from starlette.requests import Request
+
+GOOGLE_CERTS = "https://www.googleapis.com/oauth2/v3/certs"
+GOOGLE_ISSUERS = ("https://accounts.google.com", "accounts.google.com")
+REQUIRED_CLAIMS = ["exp", "iat", "aud", "iss", "email"]
+
+
+@dataclass(frozen=True)
+class GoogleStandIns:
+    """Replacements for Google's signing keys and APIs in tests; ``None`` means the real one."""
+
+    jwks: jwt.PyJWKClient | None = None
+    transport: httpx.AsyncBaseTransport | None = None
+
+
+NO_STAND_INS = GoogleStandIns()
+
+
+class GoogleCaller:
+    """Accepts only OIDC tokens for ``audience`` that Google issued to ``email``."""
+
+    def __init__(self, audience: str, email: str, jwks: jwt.PyJWKClient | None = None) -> None:
+        """Trust Google's signing keys, or ``jwks`` in tests."""
+        self._audience = audience
+        self._email = email
+        self.jwks = jwks or jwt.PyJWKClient(GOOGLE_CERTS, cache_keys=True)
+
+    def allowed(self, token: str) -> bool:
+        """Whether ``token`` is a valid Google OIDC token of the expected service account."""
+        try:
+            claims = jwt.decode(
+                token,
+                self.jwks.get_signing_key_from_jwt(token).key,
+                algorithms=["RS256"],
+                audience=self._audience,
+                issuer=GOOGLE_ISSUERS,
+                options={"require": REQUIRED_CLAIMS},
+            )
+        except jwt.PyJWTError:
+            return False
+        return claims.get("email") == self._email and claims.get("email_verified") is True
+
+    async def refusal(self, request: Request) -> Response | None:
+        """401 without a bearer token, 403 for someone else's token, ``None`` to go ahead."""
+        scheme, _, token = request.headers.get("authorization", "").partition(" ")
+        if scheme.lower() != "bearer" or not token:
+            return Response(status_code=401)
+        if not await asyncio.to_thread(self.allowed, token):
+            return Response(status_code=403)
+        return None
