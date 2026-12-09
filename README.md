@@ -107,6 +107,15 @@ students to hand their OLAT session to a third party, which UZH's IT regulations
 SWITCH edu-ID terms of use do not allow. Per-student deployment avoids that, and keeps the
 cost within Google Cloud's free tier for one user.
 
+**Published as packages, not as a service.** Releases will go to the official
+[MCP Registry](https://registry.modelcontextprotocol.io) as
+`io.github.patrickemoore/olat-mcp`, pointing at a container image on GitHub Container
+Registry and a PyPI package for local use. There is no shared server URL to list. After
+deploying, `tofu apply` will print a link that opens Claude's "Add custom connector" dialog
+pre-filled with your own instance's URL. This tool is not in Anthropic's Claude connector
+directory: the directory requires listed servers to call only endpoints their author owns
+or controls, and this one calls OLAT, which belongs to UZH.
+
 ## Architecture
 
 ```mermaid
