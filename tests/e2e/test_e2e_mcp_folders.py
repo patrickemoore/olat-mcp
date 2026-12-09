@@ -74,7 +74,6 @@ async def test_download_file_rejects_missing_file(mcp: McpClient) -> None:
         await call(mcp, "download_file", course=COURSE, node=FOLDER, path="notes.txt")
 
 
-@pytest.mark.xfail(strict=True, reason="download_file makes the node folder before checking it")
 async def test_download_file_bad_node_leaves_disk_alone(mcp: McpClient, tmp_path: Path) -> None:
     with pytest.raises(ToolError, match="course and node ids are numbers"):
         await call(mcp, "download_file", course=COURSE, node="../../escape", path="a.pdf")

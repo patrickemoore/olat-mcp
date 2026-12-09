@@ -19,6 +19,8 @@ TOOLS = {
     "deadlines",
     "grades",
     "session_status",
+    "search",
+    "fetch",
 }
 ALGORITHMS = "26HS Example Course on Algorithms (L+E)"
 

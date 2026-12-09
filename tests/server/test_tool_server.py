@@ -28,6 +28,8 @@ ALL_TOOLS = {
     "deadlines",
     "grades",
     "session_status",
+    "search",
+    "fetch",
 }
 
 

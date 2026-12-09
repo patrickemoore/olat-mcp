@@ -17,7 +17,8 @@ if TYPE_CHECKING:
 
 SIGN_IN_AGAIN = (
     "The OLAT session has expired or was never stored. Run `olat-mcp login` on your computer "
-    "and sign in with edu-ID, then try again."
+    "(add `--to` and your instance's URL for the cloud setup) and sign in with edu-ID, "
+    "then try again."
 )
 
 

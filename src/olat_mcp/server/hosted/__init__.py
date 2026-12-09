@@ -5,11 +5,11 @@ from __future__ import annotations
 import os
 from typing import TYPE_CHECKING
 
-from key_value.aio.stores.firestore import FirestoreStore
+from google.cloud import firestore
 
 from olat_mcp.server.app import build_server
-from olat_mcp.server.hosted.auth import build_auth
 from olat_mcp.server.hosted.keepalive import KeepAlive
+from olat_mcp.server.hosted.owner_auth import build_owner_auth
 from olat_mcp.server.hosted.settings import HostedSettings
 from olat_mcp.server.session import OlatSession
 from olat_mcp.storage.firestore import FirestoreSessionStore
@@ -19,17 +19,29 @@ if TYPE_CHECKING:
 
     import jwt
     from fastmcp import FastMCP
-    from key_value.aio.protocols import AsyncKeyValue
+
+    from olat_mcp.client import SessionStore
 
 
 def build_hosted_server(
     settings: HostedSettings,
     session: OlatSession,
-    store: AsyncKeyValue,
+    store: SessionStore,
+    db: firestore.Client,
     jwks: jwt.PyJWKClient | None = None,
 ) -> FastMCP:
-    """The MCP server with GitHub sign-in, OAuth state in ``store``, and ``/keepalive``."""
-    server = build_server(session, auth=build_auth(settings, store))
+    """The MCP server with owner-code sign-in, ``/session`` into ``store``, and ``/keepalive``.
+
+    ``db`` keeps the OAuth client registrations.
+    """
+    auth = build_owner_auth(
+        base_url=settings.base_url,
+        owner_code=settings.owner_code,
+        session_key=settings.session_key,
+        store=store,
+        firestore_client=db,
+    )
+    server = build_server(session, auth=auth)
     keepalive = KeepAlive(settings, session, jwks)
     server.custom_route("/keepalive", methods=["POST"])(keepalive.handle)
     return server
@@ -39,8 +51,9 @@ def run(env: Mapping[str, str] = os.environ) -> None:  # pragma: no cover - need
     """Serve streamable HTTP on ``$PORT``, as Cloud Run expects."""
     settings = HostedSettings.from_env(env)
     project = settings.google_cloud_project
-    session = OlatSession(lambda: FirestoreSessionStore(settings.session_key, project=project))
-    server = build_hosted_server(settings, session, FirestoreStore(project=project))
+    db = firestore.Client(project=project)
+    store = FirestoreSessionStore(settings.session_key, client=db)
+    server = build_hosted_server(settings, OlatSession(lambda: store), store, db)
     server.run(
         transport="http",
         host="0.0.0.0",  # noqa: S104 - Cloud Run routes traffic to the container's port

@@ -8,11 +8,6 @@ output "service_url" {
   value       = local.base_url
 }
 
-output "github_callback_url" {
-  description = "Authorization callback URL to set in your GitHub OAuth app."
-  value       = "${local.base_url}/auth/callback"
-}
-
 output "mcp_url" {
   description = "MCP endpoint to add as a custom connector."
   value       = "${local.base_url}/mcp"
@@ -21,4 +16,10 @@ output "mcp_url" {
 output "claude_connector_link" {
   description = "Opens Claude's Add custom connector dialog pre-filled with your instance."
   value       = "https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=OLAT&connectorUrl=${urlencode("${local.base_url}/mcp")}"
+}
+
+output "owner_code" {
+  description = "Code the connector's sign-in page asks for. Re-run setup or `tofu output -raw owner_code` to see it."
+  value       = random_password.owner_code.result
+  sensitive   = true
 }
