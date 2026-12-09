@@ -16,13 +16,21 @@ _FORM = """<p><strong>{client}</strong> wants to use your OLAT through this serv
 <p>After you connect, you will be sent to <span class="host">{host}</span>.</p>
 {error}<form method="post" action="consent">
 <input type="hidden" name="request" value="{request}">
-<label for="code">Owner code</label>
+{code}<button type="submit">Connect</button></form>"""
+_CODE = """<label for="code">Owner code</label>
 <input id="code" type="password" name="owner_code" autocomplete="current-password" required>
-<button type="submit">Connect</button></form>"""
+"""
+_KNOWN = "<p>This browser is remembered as yours, so no owner code is needed.</p>\n"
 
 
-def consent_page(
-    *, client: str, redirect_uri: str, request: str, error: str = "", status: int = 200
+def consent_page(  # noqa: PLR0913 - the page's fields
+    *,
+    client: str,
+    redirect_uri: str,
+    request: str,
+    error: str = "",
+    status: int = 200,
+    owner: bool = False,
 ) -> HTMLResponse:
     """Ask for the owner code, naming the client and where the browser goes next.
 
@@ -36,6 +44,7 @@ def consent_page(
         host=escape(parts.hostname or redirect_uri),
         error=err,
         request=escape(request),
+        code=_KNOWN if owner else _CODE,
     )
     return _html(body, status, _origin(parts.scheme, parts.netloc))
 

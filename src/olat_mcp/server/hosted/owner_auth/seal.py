@@ -16,12 +16,14 @@ from cryptography.fernet import Fernet, InvalidToken
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-type Kind = Literal["request", "code", "access", "refresh"]
+type Kind = Literal["request", "code", "access", "refresh", "ticket", "browser"]
 TTL: dict[Kind, int] = {
     "request": 10 * 60,
     "code": 5 * 60,
     "access": 60 * 60,
     "refresh": 30 * 24 * 60 * 60,
+    "ticket": 2 * 60,
+    "browser": 90 * 24 * 60 * 60,
 }
 
 

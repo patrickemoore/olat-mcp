@@ -8,6 +8,7 @@ from olat_mcp.server.hosted.owner_auth.check import OwnerCheck
 from olat_mcp.server.hosted.owner_auth.clients import ClientRegistry
 from olat_mcp.server.hosted.owner_auth.consent import ConsentRoutes
 from olat_mcp.server.hosted.owner_auth.keys import CLIENTS, TOKENS, derive_key
+from olat_mcp.server.hosted.owner_auth.pairing import PairRoutes
 from olat_mcp.server.hosted.owner_auth.provider import OwnerAuthProvider
 from olat_mcp.server.hosted.owner_auth.seal import Sealer
 from olat_mcp.server.hosted.owner_auth.session_route import SessionRoutes
@@ -50,8 +51,7 @@ def build_owner_auth(  # noqa: PLR0913 - every argument is a separate setting
     mint = TokenMint(Sealer(derive_key(session_key, TOKENS)))
     clients = ClientRegistry(firestore_client, derive_key(session_key, CLIENTS))
     check = OwnerCheck(owner_code, delay=failure_delay)
-    routes = [
-        *ConsentRoutes(mint, clients, check).routes(),
-        *SessionRoutes(store, check).routes(),
-    ]
+    pair = PairRoutes(mint.sealer, check, base_url)
+    routes = [*ConsentRoutes(mint, clients, check).routes(), *pair.routes()]
+    routes += SessionRoutes(store, check).routes()
     return OwnerAuthProvider(base_url=base_url, mint=mint, clients=clients, routes=routes)
