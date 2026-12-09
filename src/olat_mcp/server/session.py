@@ -17,7 +17,8 @@ if TYPE_CHECKING:
 
 SIGN_IN_AGAIN = (
     "The OLAT session has expired or was never stored. Run `olat-mcp login` on your computer "
-    "and sign in with edu-ID, then try again."
+    "(add `--to` and your instance's URL for the cloud setup) and sign in with edu-ID, "
+    "then try again."
 )
 
 
@@ -58,6 +59,12 @@ class OlatSession:
                 return await olat.keep_alive()
         except SessionExpiredError:
             return False
+
+    async def status(self) -> tuple[bool, str | None]:
+        """Whether the stored session still works, and when the student signed in."""
+        alive = await self.keep_alive()
+        state = self._open_store().load()
+        return alive, state.signed_in_at if state else None
 
 
 async def course_key(olat: OlatClient, course: str) -> str:

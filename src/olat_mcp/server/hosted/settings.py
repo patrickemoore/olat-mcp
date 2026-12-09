@@ -6,9 +6,6 @@ import os
 from dataclasses import dataclass, fields
 from typing import TYPE_CHECKING
 
-from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.kdf.hkdf import HKDF
-
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
@@ -22,9 +19,7 @@ class HostedSettings:
     """Settings of one student's Cloud Run service."""
 
     base_url: str
-    github_client_id: str
-    github_client_secret: str
-    allowed_github_login: str
+    owner_code: str
     session_key: str
     keepalive_service_account: str
     google_cloud_project: str
@@ -40,9 +35,3 @@ class HostedSettings:
         values = {name: env[var] for name, var in names.items()}
         values["base_url"] = values["base_url"].rstrip("/")
         return cls(**values)
-
-
-def derive_key(secret: str, purpose: str) -> bytes:
-    """A 32-byte key for ``purpose``, derived from the deployment's one secret."""
-    hkdf = HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=purpose.encode())
-    return hkdf.derive(secret.encode())

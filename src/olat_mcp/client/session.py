@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import secrets
 from dataclasses import asdict, dataclass, field
+from datetime import UTC, datetime
 from typing import Any, Protocol
 
 import httpx
@@ -35,6 +36,8 @@ class SessionState:
     # OLAT keeps UI state per browser window. The client uses its own window id so it
     # never disturbs a tab the student has open with the same session.
     window_id: str = field(default_factory=lambda: str(secrets.randbelow(10**9) + 10**9))
+    # When the student signed in with edu-ID (ISO 8601), if known.
+    signed_in_at: str | None = None
 
     def to_json(self) -> str:
         """Serialise for storage or export."""
@@ -66,7 +69,7 @@ class SessionState:
             for c in cookies
             if str(c.get("domain", "")).lstrip(".") == OLAT_HOST
         ]
-        return cls(cookies=kept)
+        return cls(cookies=kept, signed_in_at=datetime.now(UTC).isoformat(timespec="seconds"))
 
 
 class SessionStore(Protocol):

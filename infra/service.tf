@@ -13,8 +13,8 @@ resource "google_project_iam_member" "runtime_firestore" {
 
 resource "google_secret_manager_secret_iam_member" "runtime" {
   for_each = {
-    session_key          = google_secret_manager_secret.session_key.id
-    github_client_secret = google_secret_manager_secret.github_client_secret.id
+    session_key = google_secret_manager_secret.session_key.id
+    owner_code  = google_secret_manager_secret.owner_code.id
   }
 
   secret_id = each.value
@@ -29,7 +29,8 @@ resource "google_cloud_run_v2_service" "this" {
   deletion_protection = false
 
   # MCP clients cannot send Google IAM tokens. The app authenticates every
-  # request itself: GitHub OAuth for /mcp, a Google OIDC token for /keepalive.
+  # request itself: its own OAuth server, gated by the owner code, for /mcp;
+  # and a Google OIDC token for /keepalive.
   invoker_iam_disabled = true
 
   template {
@@ -64,23 +65,15 @@ resource "google_cloud_run_v2_service" "this" {
         value = var.project_id
       }
       env {
-        name  = "OLAT_MCP_ALLOWED_GITHUB_LOGIN"
-        value = var.github_login
-      }
-      env {
-        name  = "OLAT_MCP_GITHUB_CLIENT_ID"
-        value = var.github_client_id
-      }
-      env {
         name  = "OLAT_MCP_KEEPALIVE_SERVICE_ACCOUNT"
         value = google_service_account.keepalive.email
       }
       env {
-        name = "OLAT_MCP_GITHUB_CLIENT_SECRET"
+        name = "OLAT_MCP_OWNER_CODE"
         value_source {
           secret_key_ref {
-            secret  = google_secret_manager_secret.github_client_secret.secret_id
-            version = google_secret_manager_secret_version.github_client_secret.version
+            secret  = google_secret_manager_secret.owner_code.secret_id
+            version = google_secret_manager_secret_version.owner_code.version
           }
         }
       }

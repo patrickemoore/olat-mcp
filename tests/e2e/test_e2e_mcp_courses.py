@@ -17,6 +17,9 @@ TOOLS = {
     "forum_threads",
     "read_thread",
     "whats_new",
+    "deadlines",
+    "grades",
+    "session_status",
     "search",
     "fetch",
 }

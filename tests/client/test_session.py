@@ -17,6 +17,8 @@ def test_from_browser_cookies_keeps_only_olat() -> None:
         ]
     )
     assert state.cookies == [Cookie("JSESSIONID", "s"), Cookie("x", "y", path="/auth")]
+    assert state.signed_in_at is not None
+    assert SessionState.from_json(state.to_json()).signed_in_at == state.signed_in_at
 
 
 def test_jar_round_trip() -> None:

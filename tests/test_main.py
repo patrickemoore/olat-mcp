@@ -29,15 +29,15 @@ def test_commands_reach_login(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(login, "login", record("login"))
     monkeypatch.setattr(login, "logout", record("logout"))
-    assert cli.main(["login", "--project", "p", "--timeout", "30"]) == 0
+    assert cli.main(["login", "--to", "https://x.run.app", "--timeout", "30"]) == 0
     assert cli.main(["logout"]) == 0
-    assert calls == [("login", "p", 30.0), ("logout", None)]
+    assert calls == [("login", "https://x.run.app", 30.0), ("logout", None)]
 
 
 def test_failures_are_one_line(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    def fail(_project: str | None) -> int:
+    def fail(_to: str | None) -> int:
         msg = "the browser window was closed"
         raise RuntimeError(msg)
 
@@ -46,16 +46,12 @@ def test_failures_are_one_line(
     assert capsys.readouterr().err == "olat-mcp: the browser window was closed\n"
 
 
-class DefaultCredentialsError(Exception):
-    pass
-
-
 @pytest.mark.parametrize(
     ("exc", "message"),
     [
         (ModuleNotFoundError(name="playwright.async_api"), "'olat-mcp[login]'"),
-        (ModuleNotFoundError(name="google"), "'olat-mcp[cloud]'"),
-        (DefaultCredentialsError(), "gcloud auth application-default login"),
+        (ModuleNotFoundError(name="google"), "ModuleNotFoundError"),
+        (ModuleNotFoundError("No module named x"), "No module"),
         (KeyError(), "KeyError"),
     ],
 )

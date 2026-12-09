@@ -1,4 +1,4 @@
-"""What the tools return. Internal fields such as OLAT event handles are left out."""
+"""Course menus, pages and folders as the tools return them."""
 
 from __future__ import annotations
 
@@ -50,42 +50,6 @@ class Folder(TypedDict):
     path: str
     url: str
     entries: list[FolderItem]
-
-
-class ThreadSummary(TypedDict):
-    """A row of a forum's thread list."""
-
-    index: int
-    title: str
-    author: str
-    last_modified: str
-    posts: int
-    unread: int
-
-
-class Post(TypedDict):
-    """One message in a forum thread."""
-
-    title: str
-    author: str
-    date: str
-    markdown: str
-
-
-class ForumThread(TypedDict):
-    """An opened forum thread."""
-
-    url: str
-    posts: list[Post]
-
-
-class NewsItem(TypedDict):
-    """One entry of the subscription news feed."""
-
-    title: str
-    link: str
-    published: str | None
-    text: str
 
 
 class FileText(TypedDict):

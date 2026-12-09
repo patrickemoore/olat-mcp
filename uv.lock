@@ -1431,9 +1431,10 @@ dependencies = [
 [package.optional-dependencies]
 cloud = [
     { name = "cryptography" },
+    { name = "fastmcp" },
     { name = "google-auth" },
     { name = "google-cloud-firestore" },
-    { name = "py-key-value-aio", extra = ["firestore"] },
+    { name = "mcp" },
     { name = "pyjwt", extra = ["crypto"] },
     { name = "starlette" },
 ]
@@ -1457,12 +1458,13 @@ dev = [
 requires-dist = [
     { name = "cryptography", marker = "extra == 'cloud'", specifier = ">=51.0.1" },
     { name = "fastmcp", specifier = ">=4.2.7" },
+    { name = "fastmcp", marker = "extra == 'cloud'", specifier = ">=4.2.7" },
     { name = "google-auth", marker = "extra == 'cloud'", specifier = ">=2.63.4" },
     { name = "google-cloud-firestore", marker = "extra == 'cloud'", specifier = ">=2.34.2" },
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "keyring", specifier = ">=25.7.0" },
+    { name = "mcp", marker = "extra == 'cloud'", specifier = ">=2.3.0" },
     { name = "playwright", marker = "extra == 'login'", specifier = ">=1.65.3" },
-    { name = "py-key-value-aio", extras = ["firestore"], marker = "extra == 'cloud'", specifier = ">=0.5.0" },
     { name = "pyjwt", extras = ["crypto"], marker = "extra == 'cloud'", specifier = ">=2.15.1" },
     { name = "pypdf", specifier = ">=7.3.1" },
     { name = "selectolax", specifier = ">=1.0.2" },
@@ -1614,10 +1616,6 @@ wheels = [
 filetree = [
     { name = "aiofile" },
     { name = "anyio" },
-]
-firestore = [
-    { name = "google-auth" },
-    { name = "google-cloud-firestore" },
 ]
 memory = [
     { name = "cachetools" },

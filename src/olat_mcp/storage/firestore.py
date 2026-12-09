@@ -1,19 +1,16 @@
 """The OLAT session, Fernet-encrypted in the student's own Firestore.
 
-The Cloud Run service reads the session from here, and ``olat-mcp login --project`` writes
-it from the student's laptop with their own Google credentials. The Fernet key lives in
-Secret Manager; Cloud Run gets it as an environment variable, the laptop reads it with
-:func:`fetch_session_key`. Only ciphertext is ever stored in Firestore.
+The Cloud Run service keeps the session here; ``olat-mcp login --to`` hands it to the
+service over HTTPS (see :mod:`olat_mcp.storage.remote`). The Fernet key lives in Secret
+Manager and reaches Cloud Run as an environment variable. Only ciphertext is ever stored in
+Firestore.
 """
 
 from __future__ import annotations
 
-import base64
 from typing import TYPE_CHECKING
 
-import google.auth
 from cryptography.fernet import Fernet, InvalidToken
-from google.auth.transport.requests import AuthorizedSession
 from google.cloud import firestore
 
 from olat_mcp.client.session import SessionState
@@ -23,29 +20,6 @@ if TYPE_CHECKING:
 
 COLLECTION = "olat-mcp"
 DOCUMENT = "session"
-KEY_NAME = "olat-mcp-session-key"  # Secret Manager secret id
-_SCOPES = ["https://www.googleapis.com/auth/cloud-platform"]
-_KEY_URL = "https://secretmanager.googleapis.com/v1/projects/{project}/secrets/{secret}/versions/latest:access"
-
-
-def user_credentials(project: str) -> Credentials:
-    """Application-default credentials of the person at the keyboard, billed to ``project``.
-
-    User credentials need a quota project, otherwise Google bills the calls to the gcloud
-    CLI's own project, where the APIs are not enabled.
-    """
-    credentials, _ = google.auth.default(scopes=_SCOPES, quota_project_id=project)
-    return credentials
-
-
-def fetch_session_key(project: str, credentials: Credentials) -> str:
-    """Read the Fernet key from Secret Manager in ``project``."""
-    session = AuthorizedSession(credentials)  # type: ignore[no-untyped-call]
-    response = session.get(_KEY_URL.format(project=project, secret=KEY_NAME), timeout=30)
-    response.raise_for_status()
-    data: str = response.json()["payload"]["data"]
-    # Secret Manager returns the payload base64-encoded; the payload itself is the key.
-    return base64.b64decode(data).decode()
 
 
 class FirestoreSessionStore:
