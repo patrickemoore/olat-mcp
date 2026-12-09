@@ -17,6 +17,8 @@ concurrency:
 env:
   UV_LOCKED: "1"
   MCP_PUBLISHER: v1.8.21
+  # From the release's checksums file; update together with the version.
+  MCP_PUBLISHER_SHA256: ca2e5b24e8fc2718be4bb58ab086b39b7d60c79840c24b2057bc3f36d6ab2a59
 
 jobs:
   lint:
@@ -47,7 +49,9 @@ jobs:
         run: uv build
       - name: MCP Registry metadata
         run: |
-          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER}/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+          curl -fsSLo publisher.tgz "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER}/mcp-publisher_linux_amd64.tar.gz"
+          echo "${MCP_PUBLISHER_SHA256}  publisher.tgz" | sha256sum -c -
+          tar xzf publisher.tgz mcp-publisher
           ./mcp-publisher validate
 
   test:
@@ -242,6 +246,8 @@ jobs:
           persist-credentials: false
       - name: Publish server.json
         run: |
-          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER}/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+          curl -fsSLo publisher.tgz "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER}/mcp-publisher_linux_amd64.tar.gz"
+          echo "${MCP_PUBLISHER_SHA256}  publisher.tgz" | sha256sum -c -
+          tar xzf publisher.tgz mcp-publisher
           ./mcp-publisher login github-oidc
           ./mcp-publisher publish

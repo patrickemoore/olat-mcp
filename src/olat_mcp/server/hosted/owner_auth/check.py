@@ -51,9 +51,11 @@ class OwnerCheck:
             return Verdict.LOCKED
         if hmac.compare_digest(given.encode(), self._code):
             return Verdict.OK
-        await asyncio.sleep(self._delay)
+        # Count the failure before awaiting, so parallel guesses can't all be compared
+        # while the earlier ones are still sleeping.
         self._failures = [t for t in self._failures if now - t < WINDOW] + [now]
         if len(self._failures) >= MAX_FAILURES:
             self._locked_until = now + WINDOW
             self._failures = []
+        await asyncio.sleep(self._delay)
         return Verdict.WRONG
