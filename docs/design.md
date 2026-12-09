@@ -5,7 +5,7 @@
 One Python package and one container image serve both setups. Only the transport and the
 place the session is kept differ.
 
-![Architecture](architecture.png)
+![Architecture](architecture.svg)
 
 Inside the package the layers are kept separate, so the OLAT client can be tested without
 MCP and the server without OLAT:
