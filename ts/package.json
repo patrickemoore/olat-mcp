@@ -4,6 +4,12 @@
   "description": "The olat-mcp server in TypeScript: one codebase for Cloudflare Workers and Cloud Run",
   "license": "Apache-2.0",
   "type": "module",
+  "bin": {
+    "olat-mcp": "src/hosts/node/cli/bin.ts"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "check": "biome ci . && tsc -p . && vitest run --coverage",
     "test": "vitest run"
@@ -30,5 +36,8 @@
         "description": "Keeps the encrypted OLAT session, OAuth client registrations and the instance's generated key. Created for you."
       }
     }
+  },
+  "optionalDependencies": {
+    "playwright-core": "1.65.2"
   }
 }
