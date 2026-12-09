@@ -74,3 +74,16 @@ broke downloads, forum threads, finished courses and the feed lookup); a menu li
 `title` often holds the node's description rather than its name; and document nodes use a
 file-type icon. Two limits it showed: items in the personal RSS feed carry no dates, and
 document nodes show their PDF in a viewer the tools do not read yet.
+
+## Running ops from GitHub Actions
+
+The **Ops** workflow (`.github/workflows/ops.yml`) runs one shell command with gcloud,
+tofu and uv signed in to your project, so a redeploy or a check needs no laptop. Grant it
+once in Cloud Shell with `bash scripts/ops-access.sh PROJECT_ID OWNER/REPO`. That creates
+a workload identity pool that trusts only manual runs of `ops.yml` in that repository,
+and a service account with Owner on the project plus Billing Account User and Billing
+Account Costs Manager on its billing account (budgets and relinking billing live there).
+No key is created. Run the workflow from the Actions tab with the project ID, the
+project number the script prints, and a command such as
+`uvx --from . olat-mcp setup --project "$PROJECT"`. Remove the grant with the same script
+and `--revoke`.
