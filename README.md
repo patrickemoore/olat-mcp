@@ -55,30 +55,72 @@ session.
 
 ### Run it in your own Google Cloud project
 
-This lets you use it from your phone or claude.ai without your computer being on. It stays
-within Google Cloud's free tier for one user.
+This lets you use it from your phone or claude.ai without your computer being on. It runs
+as your own Cloud Run service in your own Google Cloud project and, for one user, stays
+inside Google Cloud's free tiers (see [Cost](#cost)).
 
-1. Create a Google Cloud project with billing enabled, and install
-   [OpenTofu](https://opentofu.org/docs/intro/install/) and the
-   [gcloud CLI](https://cloud.google.com/sdk/docs/install).
-2. Deploy:
+You need [OpenTofu](https://opentofu.org/docs/intro/install/) 1.11 or newer, the
+[gcloud CLI](https://cloud.google.com/sdk/docs/install) and a Google Cloud billing account.
+
+1. Create a project and link billing:
    ```sh
+   gcloud auth login
    gcloud auth application-default login
-   cd infra
-   tofu init
-   tofu apply -var project_id=YOUR_PROJECT_ID
+   gcloud projects create olat-mcp-YOURNAME
+   gcloud billing accounts list
+   gcloud billing projects link olat-mcp-YOURNAME --billing-account=BILLING_ACCOUNT_ID
+   gcloud auth application-default set-quota-project olat-mcp-YOURNAME
    ```
-3. Sign in from your computer. This opens the browser as above, then stores the OLAT
-   session encrypted in your project's Firestore, using the Google credentials from step 2:
+2. Find your service URL. It is fixed before anything is deployed:
+   `https://olat-mcp-PROJECT_NUMBER.europe-west6.run.app`, where the project number comes
+   from `gcloud projects describe olat-mcp-YOURNAME --format='value(projectNumber)'`.
+3. Create a GitHub OAuth app at
+   [github.com/settings/developers](https://github.com/settings/developers) with that URL
+   as the homepage and `SERVICE_URL/auth/callback` as the callback URL. Generate a client
+   secret.
+4. Deploy:
+   ```sh
+   cd infra
+   cp example.tfvars terraform.tfvars   # then fill it in
+   export TF_VAR_github_client_secret=YOUR_CLIENT_SECRET
+   tofu init
+   tofu apply
+   ```
+5. Sign in to OLAT once from your computer. A browser opens as above; afterwards your OLAT
+   session is stored, encrypted, in your project's Firestore, using the Google credentials
+   you deployed with:
    ```sh
    uv tool install "olat-mcp[login,cloud] @ git+https://github.com/patrickemoore/olat-mcp"
-   olat-mcp login --project YOUR_PROJECT_ID
+   olat-mcp login --project $(tofu output -raw project_id)
    ```
-   Run this again whenever OLAT signs you out; `olat-mcp logout --project YOUR_PROJECT_ID`
-   deletes the session.
-4. Add the URL as a custom connector in your MCP client.
+   `olat-mcp logout --project ...` deletes it again.
+6. Add your instance to your MCP client and sign in with GitHub when asked. Other clients
+   take `tofu output -raw mcp_url`. For Claude, open claude_connector_link:
+   `tofu output -raw claude_connector_link`.
 
-To remove everything, run `tofu destroy -var project_id=YOUR_PROJECT_ID`.
+When OLAT signs you out, run step 5 again. To update, run `tofu apply` with
+`-var image=patrickemoore/olat-mcp:VERSION`. To remove everything, run `tofu destroy`.
+
+The client secret is passed as an ephemeral variable, so it goes to Secret Manager but never
+into the OpenTofu state. The state does hold the generated session key, so keep it on your
+own machine.
+
+#### Cost
+
+Everything is sized to stay inside the free tiers for one user, so the expected bill is
+zero. Monthly free allowances are per billing account.
+
+| Piece | Setting | Free tier | Expected use |
+| --- | --- | --- | --- |
+| Cloud Run | scale to zero, at most 1 instance, 1 vCPU, 512 MiB, request-based billing | 180,000 vCPU-s, 360,000 GiB-s, 2 M requests | Keep-alive ~3,000 requests, a few thousand vCPU-s |
+| Cloud Scheduler | 1 job, every 15 minutes | 3 jobs | 1 job |
+| Firestore | `(default)` database, native mode | 1 GiB, 50k reads and 20k writes a day | One session document and OAuth clients |
+| Secret Manager | 2 secrets, 1 version each | 6 active versions, 10k accesses | 2 versions, a few accesses per cold start |
+| Artifact Registry | remote repo caching the image from ghcr.io, keeps 2 versions | 0.5 GB storage | ~0.1 GB |
+
+A budget alert (default 5 in your billing currency) emails you at 50, 90 and 100 percent.
+Google Cloud has no hard spending cap. Requests without a valid GitHub sign-in are rejected
+before any OLAT call, and the alert is there to catch anything unexpected.
 
 ## Design
 
@@ -220,6 +262,8 @@ It fails on any lint finding, formatting difference, type error, failing test, d
 unused dependency, or branch coverage below 90%. Ruff runs with every rule enabled and mypy
 runs in strict mode; the few exceptions are listed in `pyproject.toml` with a reason.
 Dependabot keeps actions, Python packages, the base image and the Google provider current.
+Every push to `main` and every version tag publishes the container image to
+`ghcr.io/patrickemoore/olat-mcp`.
 
 Tests never contact lms.uzh.ch. Tests that need a real signed-in session are marked `live`,
 are skipped by default, and can be run locally with `uv run pytest -m live`.
