@@ -80,8 +80,29 @@ anywhere with a session cookie, and course nodes have stable deep links
 (`selectolax`). A browser (Playwright) is used only for the one-time edu-ID sign-in, because
 that flow needs JavaScript and sometimes MFA.
 
-**Only safe GETs of stable URLs.** The client requests deep links and download URLs and never
-replays OLAT's AJAX component URLs, which are tied to UI state and can trigger actions.
+**Only safe GETs of stable URLs, plus a short allow-list of view events.** The client
+GETs deep links (`/auth/RepositoryEntry/<key>/CourseNode/<id>`, and
+`.../path%3D~~Folder~~Sub/0` inside folders), mapper resources (`/m/...`) and the token
+feeds, and refuses any other path. OLAT's component URLs (`/auth/1%3A2%3A...`) are never
+requested with GET, because they trigger UI actions, logout among them. A few things have
+no deep link, so the client posts exactly these AJAX events and rejects every other one
+before it is sent: a folder row's download button, opening a forum thread, the "Finished
+courses" tab, and the RSS tab on the subscriptions page. Each needs the page's CSRF token,
+which the client reads from the page it just loaded.
+
+**Its own OLAT window.** OLAT keeps UI state per browser window (the `oow` parameter). The
+client picks a window id of its own, so it can share a session cookie with a browser tab
+the student has open without either disturbing the other. This was tested against
+lms.uzh.ch with a live session.
+
+**Side effects of reading.** Reading is not perfectly invisible to OLAT: opening a course
+node can count as a visit for learning-path courses, and opening a forum thread marks it
+as read, exactly as in the browser.
+
+**Token feeds.** OLAT's personal RSS feed of subscription news (`/rss/personal/...`) and the
+iCal calendar feed (`/ical/...`) work without a session, so news and calendar keep working
+after the session expires. Their URLs contain a secret token and are stored like the
+session.
 
 **Read-only.** Version 1 has no tools that change anything on OLAT. If write tools (forum
 posts, uploads) are ever added they will be opt-in and confirmed per action.
