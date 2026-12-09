@@ -52,9 +52,9 @@ def _size(data: Any) -> int:  # noqa: ANN401 - any tool result
 async def call(mcp: Client[Any], name: str, **args: object) -> Any:  # noqa: ANN401
     """Call one tool and print its outcome; return its structured result or ``None``."""
     result = await mcp.call_tool(name, args, raise_on_error=False)
-    data = result.structured_content
-    data = data.get("result", data) if isinstance(data, dict) else data
-    status = "error" if result.is_error else f"ok ({_size(data)})"
+    data = (result.structured_content or {}).get("result", result.structured_content)
+    reason = str(getattr(result.content[0], "text", ""))[:40] if result.content else ""
+    status = f"error: {reason}" if result.is_error else f"ok ({_size(data)})"
     print(f"{name}: {status}")  # noqa: T201 - this script reports to the console
     return None if result.is_error else data
 
