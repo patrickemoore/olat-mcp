@@ -1,6 +1,6 @@
 [project]
 name = "olat-mcp"
-version = "0.0.1"
+version = "0.1.0"
 description = "MCP server for UZH's OLAT (OpenOLAT at lms.uzh.ch)"
 readme = "README.md"
 license = "Apache-2.0"

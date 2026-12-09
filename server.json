@@ -7,12 +7,12 @@
     "url": "https://github.com/patrickemoore/olat-mcp",
     "source": "github"
   },
-  "version": "0.0.1",
+  "version": "0.1.0",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "olat-mcp",
-      "version": "0.0.1",
+      "version": "0.1.0",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"
