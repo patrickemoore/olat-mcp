@@ -8,22 +8,13 @@ from typing import TYPE_CHECKING
 
 from selectolax.lexbor import LexborHTMLParser
 
+from olat_mcp.client.courses.menu import label, node_type
 from olat_mcp.client.parsing.text import text
 
 if TYPE_CHECKING:
     from selectolax.lexbor import LexborNode
 
 _COURSE_KEY = re.compile(r"/RepositoryEntry/(\d+)")
-# Course menu icon classes are o_<code>_icon; these are the common node types.
-NODE_TYPES = {
-    "CourseModule": "course", "st": "structure", "sp": "page", "bc": "folder",
-    "fo": "forum", "blog": "blog", "info": "info", "infomsg": "info", "co": "contact",
-    "tu": "external", "ll": "links", "cal": "calendar", "gta": "task", "ta": "task",
-    "iqtest": "test", "iqself": "self-test", "iqsurv": "survey", "survey": "survey",
-    "en": "enrolment", "ms": "assessment", "wiki": "wiki", "podcast": "podcast",
-    "video": "video", "document": "document", "cp": "content-package", "scorm": "scorm",
-}  # fmt: skip
-_ICON = re.compile(r"(?<!\S)o_(\w+?)_icon(?!\S)")
 
 
 @dataclass(frozen=True)
@@ -68,12 +59,11 @@ def _tree_node(li: LexborNode) -> TreeNode:
     div = next((c for c in li.iter() if c.tag == "div"), None)
     link = div.css_first(".o_tree_link a") if div else None
     icon = link.css_first("i.o_icon") if link else None
-    codes = _ICON.findall((icon.attributes.get("class") or "") if icon else "")
     ancestors = _node_ancestors(li)
     return TreeNode(
         id=li.attributes.get("data-nodeid") or "",
-        title=(link.attributes.get("title") or text(link)) if link else "",
-        type=next((NODE_TYPES[c] for c in codes if c in NODE_TYPES), ""),
+        title=label(link),
+        type=node_type(icon),
         depth=len(ancestors),
         parent_id=ancestors[0].attributes.get("data-nodeid") if ancestors else None,
         has_children=li.attributes.get("aria-expanded") is not None,

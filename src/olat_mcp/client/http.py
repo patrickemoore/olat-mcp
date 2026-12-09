@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import json
 import time
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Any
@@ -11,7 +10,7 @@ from typing import TYPE_CHECKING, Any
 import httpx
 
 from olat_mcp.client import safety
-from olat_mcp.client.ajax import event_request
+from olat_mcp.client.ajax import event_request, parse_commands
 from olat_mcp.client.errors import OlatError
 
 if TYPE_CHECKING:
@@ -82,11 +81,7 @@ class OlatHttp:
         async with self._lock:
             response = await self._client.post(action, data=data, headers=headers)
         safety.check_signed_in(response.text)
-        try:
-            return dict(json.loads(response.text))
-        except json.JSONDecodeError as exc:
-            msg = "OLAT did not answer the event with AJAX commands"
-            raise OlatError(msg) from exc
+        return parse_commands(response.text)
 
     @asynccontextmanager
     async def stream(self, path: str) -> AsyncIterator[httpx.Response]:
