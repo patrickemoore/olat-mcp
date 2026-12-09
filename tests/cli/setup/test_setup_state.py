@@ -1,12 +1,11 @@
 from __future__ import annotations
 
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from olat_mcp.cli.setup import state
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     import pytest
 
 
@@ -22,7 +21,7 @@ def test_round_trip_under_xdg(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
 
 def test_defaults_to_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
-    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
     assert state.state_file() == tmp_path / ".config" / "olat-mcp" / "setup.json"
 
 

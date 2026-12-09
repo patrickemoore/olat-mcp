@@ -19,23 +19,23 @@ RAW = json.dumps({k: {"value": v, "sensitive": k == "owner_code"} for k, v in VA
 
 
 def test_init_apply_output_with_token() -> None:
-    runner = FakeRunner({"gcloud auth print-access-token": "tok", "tofu -chdir=/i output": RAW})
+    runner = FakeRunner({"gcloud auth print-access-token": "tok", "tofu -chdir=i output": RAW})
     target = deploy.Target("p1", "AAA", "europe-west1")
-    assert deploy.deploy(runner, "tofu", Path("/i"), target) == VALUES
+    assert deploy.deploy(runner, "tofu", Path("i"), target) == VALUES
     assert runner.calls[1:] == [
-        "tofu -chdir=/i init -input=false -reconfigure",
+        "tofu -chdir=i init -input=false -reconfigure",
         (
-            "tofu -chdir=/i apply -auto-approve -input=false -var project_id=p1"
+            "tofu -chdir=i apply -auto-approve -input=false -var project_id=p1"
             " -var billing_account=AAA -var region=europe-west1"
         ),
-        "tofu -chdir=/i output -json",
+        "tofu -chdir=i output -json",
     ]
     assert runner.envs[1:] == [{"GOOGLE_OAUTH_ACCESS_TOKEN": "tok"}] * 3
     assert runner.streamed == [runner.calls[2]]
 
 
 def test_region_is_optional() -> None:
-    args = deploy.apply_args("tofu", Path("/i"), deploy.Target("p1", "AAA"))
+    args = deploy.apply_args("tofu", Path("i"), deploy.Target("p1", "AAA"))
     assert not any(a.startswith("region=") for a in args)
 
 

@@ -3,17 +3,15 @@ from __future__ import annotations
 import hashlib
 import io
 import platform
+import sys
 import zipfile
-from typing import TYPE_CHECKING
+from pathlib import Path
 
 import pytest
 from setup_fakes import FakeRunner, serve
 
 from olat_mcp.cli.setup import tofu
 from olat_mcp.cli.setup.runner import SetupError
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 V = tofu.TOFU_VERSION
 ZIP_NAME = f"tofu_{V}_linux_amd64.zip"
@@ -48,7 +46,7 @@ def test_old_tofu_is_replaced(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
     binary = tmp_path / f"tofu-{V}" / "tofu"
     assert tofu.find(runner, tmp_path) == str(binary)
     assert binary.read_text() == "#!/bin/sh\n"
-    assert binary.stat().st_mode & 0o111
+    assert sys.platform == "win32" or binary.stat().st_mode & 0o111
     assert not (binary.parent / "README.md").exists()
     assert fetched[0] == f"{tofu.RELEASES}/v{V}/{ZIP_NAME}"
     assert tofu.find(FakeRunner(), tmp_path) == str(binary)  # cached: no second download
@@ -59,7 +57,7 @@ def test_unreadable_version_downloads(tmp_path: Path, monkeypatch: pytest.Monkey
     as_linux(monkeypatch)
     serve(monkeypatch, release())
     runner = FakeRunner({"/bin/tofu version": "FAIL"}, {"tofu"})
-    assert tofu.find(runner, tmp_path).endswith("/tofu")
+    assert Path(tofu.find(runner, tmp_path)).name == "tofu"
 
 
 def test_checksum_mismatch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
