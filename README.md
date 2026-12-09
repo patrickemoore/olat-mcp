@@ -5,24 +5,61 @@
 [![Python](https://img.shields.io/badge/python-3.12%20%7C%203.13-blue)](pyproject.toml)
 
 An [MCP](https://modelcontextprotocol.io) server for OLAT at the University of Zurich
-([lms.uzh.ch](https://lms.uzh.ch), which runs OpenOLAT). It lets an MCP client list your
-courses, browse course menus, read pages and folders, and download files, using your own
-OLAT session.
+([lms.uzh.ch](https://lms.uzh.ch), which runs OpenOLAT). It lets an AI assistant such as
+Claude list your courses, browse course menus, read pages, forums and folders, download
+files and tell you what changed since you last looked, using your own OLAT session.
 
-Status: early development. Nothing here is usable yet.
+You can run it on your own computer, or as your own small service on Google Cloud so it
+also works from your phone while your computer is off. Either way it is yours alone: there
+is no shared server, and it costs nothing to run for one student.
+
+**Status:** early development. The OLAT client works against lms.uzh.ch; the MCP tools,
+sign-in command and cloud deployment are being built. See [Roadmap](#roadmap).
 
 This is a personal project by a UZH student. It is not affiliated with or endorsed by the
 University of Zurich or frentix.
 
+## Contents
+
+- [What it can do](#what-it-can-do)
+- [Getting started](#getting-started)
+- [How it works](#how-it-works)
+- [Design decisions](#design-decisions)
+- [Security and privacy](#security-and-privacy)
+- [UZH rules and how this tool stays inside them](#uzh-rules-and-how-this-tool-stays-inside-them)
+- [Cost](#cost)
+- [Roadmap](#roadmap)
+- [Development](#development)
+
+## What it can do
+
+Version 1 is read-only. These are the tools an MCP client gets:
+
+| Tool | What it returns |
+| --- | --- |
+| `list_courses` | Your courses with name, semester and key; finished courses on request |
+| `course_tree` | A course's menu as a tree of nodes with ids, titles and types |
+| `read_node` | The text of a page, info or news node, as Markdown |
+| `list_folder` | Files and subfolders in a folder node, with size, type and dates |
+| `download_file` | Saves a file locally; in the cloud, returns extracted text or a link instead |
+| `whats_new` | New files, forum posts and news since the last check |
+| `forum_threads`, `read_thread` | Forum thread lists and posts |
+
+Courses can be named by key or by a rough title ("ATAI"). Every result includes a link back
+to the OLAT page, so you can check the source. A `calendar` tool backed by OLAT's calendar
+feed is planned for 1.1.
+
 ## Getting started
 
-olat-mcp is not usable yet. These are the steps it is being built around; this section will
-be kept in sync as each piece lands.
+olat-mcp is not usable yet. These are the steps it is being built around, and this section
+is kept in sync as each piece lands.
 
 You need a UZH edu-ID that can sign in to [lms.uzh.ch](https://lms.uzh.ch) and an MCP
-client such as Claude Desktop.
+client such as Claude Desktop or claude.ai.
 
-### Run it on your own computer
+### Option 1: run it on your own computer
+
+The quickest setup. It only works while your computer is on.
 
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/). On Windows:
    `powershell -c "irm https://astral.sh/uv/install.ps1 | iex"`.
@@ -53,14 +90,17 @@ client such as Claude Desktop.
 When OLAT signs you out, run `olat-mcp login` again. `olat-mcp logout` deletes the stored
 session.
 
-### Run it in your own Google Cloud project
+### Option 2: run it in your own Google Cloud project
 
-This lets you use it from your phone or claude.ai without your computer being on. It runs
-as your own Cloud Run service in your own Google Cloud project and, for one user, stays
-inside Google Cloud's free tiers (see [Cost](#cost)).
+This lets you use it from your phone or claude.ai with your computer off. It runs as your own
+Cloud Run service in your own Google Cloud project and, for one student, stays within Google
+Cloud's free tier (see [Cost](#cost)).
 
 You need [OpenTofu](https://opentofu.org/docs/intro/install/) 1.11 or newer, the
-[gcloud CLI](https://cloud.google.com/sdk/docs/install) and a Google Cloud billing account.
+[gcloud CLI](https://cloud.google.com/sdk/docs/install), olat-mcp installed locally (steps 1
+and 2 of Option 1), a Google Cloud billing account (Google asks for a card even for
+free-tier use) and a GitHub account to sign in to your instance. Setup takes about 20
+minutes.
 
 1. Create a project and link billing:
    ```sh
@@ -80,7 +120,8 @@ You need [OpenTofu](https://opentofu.org/docs/intro/install/) 1.11 or newer, the
    secret.
 4. Deploy:
    ```sh
-   cd infra
+   git clone https://github.com/patrickemoore/olat-mcp
+   cd olat-mcp/infra
    cp example.tfvars terraform.tfvars   # then fill it in
    export TF_VAR_github_client_secret=YOUR_CLIENT_SECRET
    tofu init
@@ -95,8 +136,8 @@ You need [OpenTofu](https://opentofu.org/docs/intro/install/) 1.11 or newer, the
    ```
    `olat-mcp logout --project ...` deletes it again.
 6. Add your instance to your MCP client and sign in with GitHub when asked. Other clients
-   take `tofu output -raw mcp_url`. For Claude, open claude_connector_link:
-   `tofu output -raw claude_connector_link`.
+   take `tofu output -raw mcp_url`. For Claude, open the link that
+   `tofu output -raw claude_connector_link` prints.
 
 When OLAT signs you out, run step 5 again. To update, run `tofu apply` with
 `-var image=patrickemoore/olat-mcp:VERSION`. To remove everything, run `tofu destroy`.
@@ -105,33 +146,124 @@ The client secret is passed as an ephemeral variable, so it goes to Secret Manag
 into the OpenTofu state. The state does hold the generated session key, so keep it on your
 own machine.
 
-#### Cost
+## How it works
 
-Everything is sized to stay inside the free tiers for one user, so the expected bill is
-zero. Monthly free allowances are per billing account.
+### Components
 
-| Piece | Setting | Free tier | Expected use |
-| --- | --- | --- | --- |
-| Cloud Run | scale to zero, at most 1 instance, 1 vCPU, 512 MiB, request-based billing | 180,000 vCPU-s, 360,000 GiB-s, 2 M requests | Keep-alive ~3,000 requests, a few thousand vCPU-s |
-| Cloud Scheduler | 1 job, every 15 minutes | 3 jobs | 1 job |
-| Firestore | `(default)` database, native mode | 1 GiB, 50k reads and 20k writes a day | One session document and OAuth clients |
-| Secret Manager | 2 secrets, 1 version each | 6 active versions, 10k accesses | 2 versions, a few accesses per cold start |
-| Artifact Registry | remote repo caching the image from ghcr.io, keeps 2 versions | 0.5 GB storage | ~0.1 GB |
+One Python package and one container image serve both setups. Only the transport and the
+place the session is kept differ.
 
-A budget alert (default 5 in your billing currency) emails you at 50, 90 and 100 percent.
-Google Cloud has no hard spending cap. Requests without a valid GitHub sign-in are rejected
-before any OLAT call, and the alert is there to catch anything unexpected.
+```mermaid
+flowchart TB
+    subgraph clients[MCP clients]
+        desktop[Claude Desktop]
+        web[claude.ai, mobile app]
+    end
 
-## Design
+    subgraph laptop[Your computer]
+        login["olat-mcp login<br/>(Playwright, one-time)"]
+        local["olat-mcp serve<br/>(stdio)"]
+        keyring[(OS credential store)]
+    end
+
+    subgraph gcp[Your Google Cloud project, europe-west6]
+        run["Cloud Run: olat-mcp<br/>(HTTP, scale to zero, max 1)"]
+        fs[(Firestore:<br/>encrypted session)]
+        sm[(Secret Manager:<br/>keys, OAuth secret)]
+        sched[Cloud Scheduler:<br/>keep-alive every 15 min]
+    end
+
+    olat[(lms.uzh.ch)]
+    github[GitHub OAuth]
+
+    desktop -- stdio --> local
+    local --> keyring
+    local -- safe GETs --> olat
+
+    web -- HTTPS + OAuth --> run
+    run -. sign-in check .-> github
+    run --> fs
+    run --> sm
+    sched -- OIDC --> run
+    run -- safe GETs --> olat
+
+    login -- session cookie --> keyring
+    login -- encrypted session cookie --> fs
+```
+
+Inside the package the layers are kept separate, so the OLAT client can be tested without
+MCP and the server without OLAT:
+
+| Package | Responsibility |
+| --- | --- |
+| `olat_mcp.client` | OLAT client: `httpx` session, request pacing, HTML parsing with `selectolax`, calendar and RSS feeds |
+| `olat_mcp.storage` | Loads and saves the session cookie: OS keyring locally, Fernet-encrypted Firestore in the cloud |
+| `olat_mcp.server` | FastMCP tools over stdio or HTTP; GitHub sign-in and an allowlist of one login in the cloud |
+| `olat_mcp.cli` | `olat-mcp login`, `logout`, `serve`, `--version` |
+
+Tests mirror this layout under `tests/`.
+
+### Signing in
+
+edu-ID sign-in needs JavaScript and sometimes MFA, so it happens in a real browser on your
+computer. Only the resulting lms.uzh.ch session cookie is kept; the edu-ID password and
+edu-ID's own cookies never leave the browser.
+
+```mermaid
+sequenceDiagram
+    actor You
+    participant CLI as olat-mcp login
+    participant Browser as Browser (Playwright)
+    participant EduID as SWITCH edu-ID
+    participant OLAT as lms.uzh.ch
+    participant Store as Keyring or your Firestore
+
+    You->>CLI: olat-mcp login
+    CLI->>Browser: open lms.uzh.ch
+    Browser->>EduID: redirect to sign-in
+    You->>EduID: password, MFA if asked
+    EduID->>OLAT: SAML assertion
+    OLAT-->>Browser: OLAT session cookie
+    CLI->>Browser: read the lms.uzh.ch cookies only
+    CLI->>Browser: close, discard the profile
+    CLI->>OLAT: check the session works without a browser
+    CLI->>Store: save it (encrypted in the cloud)
+```
+
+### Answering a request
+
+Each tool call turns into a few plain GET requests to stable OLAT URLs, paced at most one
+every half second, and the HTML is parsed into structured results.
+
+```mermaid
+sequenceDiagram
+    participant Claude
+    participant Server as olat-mcp
+    participant Store as Session store
+    participant OLAT as lms.uzh.ch
+
+    Claude->>Server: list_folder("ATAI", "Materials")
+    Server->>Store: load session cookie
+    Server->>OLAT: GET /auth/RepositoryEntry/{key}/CourseNode/{node}
+    OLAT-->>Server: HTML
+    Server->>Server: parse table, build links
+    Server-->>Claude: files with size, type, date and OLAT link
+```
+
+If the session has expired, the tool says so and asks you to run `olat-mcp login` again.
+The calendar and subscription feeds use their own tokens, so calendar entries and most of
+`whats_new` keep working in the meantime.
+
+## Design decisions
 
 These are the decisions the code is built around, and why.
 
 **Web session over plain HTTP, no browser.** OLAT's REST API (`/restapi/`) returns 403 to
-students, on and off the UZH network, so it is not an option. The web UI works from
-anywhere with a session cookie, and course nodes have stable deep links
+students, on and off the UZH network, so it is not an option. The web UI works from anywhere
+with a session cookie, and course nodes have stable deep links
 (`/auth/RepositoryEntry/<key>/CourseNode/<id>`). The client is `httpx` plus an HTML parser
-(`selectolax`). A browser (Playwright) is used only for the one-time edu-ID sign-in, because
-that flow needs JavaScript and sometimes MFA.
+(`selectolax`), which keeps the cloud image small and cold starts fast. A browser
+(Playwright) is used only for the one-time edu-ID sign-in, on your own computer.
 
 **Only safe GETs of stable URLs, plus a short allow-list of view events.** The client
 GETs deep links (`/auth/RepositoryEntry/<key>/CourseNode/<id>`, and
@@ -148,25 +280,42 @@ client picks a window id of its own, so it can share a session cookie with a bro
 the student has open without either disturbing the other. This was tested against
 lms.uzh.ch with a live session.
 
-**Side effects of reading.** Reading is not perfectly invisible to OLAT: opening a course
-node can count as a visit for learning-path courses, and opening a forum thread marks it
-as read, exactly as in the browser.
-
 **Token feeds.** OLAT's personal RSS feed of subscription news (`/rss/personal/...`) and the
 iCal calendar feed (`/ical/...`) work without a session, so news and calendar keep working
 after the session expires. Their URLs contain a secret token and are stored like the
 session.
 
 **Read-only.** Version 1 has no tools that change anything on OLAT. If write tools (forum
-posts, uploads) are ever added they will be opt-in and confirmed per action.
+posts, uploads) are ever added they will be opt-in and confirmed per action. Reading is not
+perfectly invisible to OLAT, though: opening a course node can count as a visit in
+learning-path courses, and opening a forum thread marks it as read, exactly as in the
+browser.
 
-**Your instance, your session.** Each student runs their own copy: either locally over
-stdio, or as their own Cloud Run service in their own Google Cloud project, deployed with
-the OpenTofu config in `infra/`. Nobody operates a shared service, so no one else ever holds
-your OLAT session. Locally the session cookie is kept in the operating system's credential
-store via `keyring` (Windows Credential Manager, macOS Keychain, Secret Service on Linux);
-on Cloud Run it is stored encrypted in your own project and never logged. Your edu-ID password is never seen
-or stored.
+**Your instance, your session.** Each student runs their own copy, locally over stdio or as
+their own Cloud Run service in their own Google Cloud project. Nobody operates a shared
+service, so no one else ever holds your OLAT session. An operator-run service was considered,
+including one inside a confidential-computing enclave, and dropped: it still means handing
+your session to someone else's service, which UZH's rules don't allow, and the enclave alone
+would cost about USD 48 a month.
+
+**Cloud Run, scaled to zero.** A server that runs only while it answers a request fits a
+tool used a few times a day. With a maximum of one instance, a bug can't scale into a bill.
+Everything is deployed with OpenTofu from `infra/`, so the setup is reviewable and can be
+removed with one command. If lms.uzh.ch ever refuses Google Cloud's IP addresses, the same
+container runs on a small VPS (about EUR 6 a month) instead.
+
+**Stateless server, state in managed stores.** Cloud Run keeps nothing between cold starts,
+so the session cookie, the OAuth client registrations and the encryption keys live in
+Firestore and Secret Manager. Claude stays connected across cold starts.
+
+**Keep-alive instead of re-login.** OLAT ends idle sessions after a couple of hours. A Cloud
+Scheduler job sends one light authenticated request every 15 minutes, so a session lasts as
+long as OLAT allows. There is deliberately no automatic re-login on the server, since that
+would mean storing edu-ID credentials.
+
+**GitHub sign-in for the connector.** Claude's custom connectors use OAuth. FastMCP's GitHub
+provider gives that for free, and an allowlist of exactly one GitHub login means only you can
+use your instance, even if someone finds its URL.
 
 **Sign-in in your own browser, and only the OLAT session leaves it.** `olat-mcp login`
 opens Edge or Chrome (Playwright, falling back to its own Chromium) on lms.uzh.ch in a
@@ -180,43 +329,54 @@ Manager, readable only by you and your Cloud Run service. So the public service 
 upload endpoint at all. Playwright and the Google libraries are optional extras (`login`,
 `cloud`), so the server image does not carry a browser driver.
 
-**WebDAV when available.** On the UZH network or VPN, OLAT's WebDAV endpoint is used for
-folder listings and downloads if you have set a WebDAV password. It is detected
-automatically; the server never asks you to connect to the VPN.
+**WebDAV when available.** On the UZH network or VPN, OLAT's WebDAV endpoint is faster for
+folder listings and downloads if you have set a WebDAV password. The local server detects it
+automatically and never asks you to connect to the VPN. The cloud version doesn't use it.
 
 **Polite to the server.** One request at a time, at least half a second apart, and only for
-what you ask for; no crawling. Course material is never shared between users, since some courses
-forbid redistribution.
-
-**No shared hosted service.** A service run by one person for many students would need
-students to hand their OLAT session to a third party, which UZH's IT regulations and the
-SWITCH edu-ID terms of use do not allow. Per-student deployment avoids that, and keeps the
-cost within Google Cloud's free tier for one user.
+what you ask for; no crawling. Course material is never shared between users, since some
+courses forbid redistribution.
 
 **Published as packages, not as a service.** Releases will go to the official
 [MCP Registry](https://registry.modelcontextprotocol.io) as
 `io.github.patrickemoore/olat-mcp`, pointing at a container image on GitHub Container
-Registry and a PyPI package for local use. There is no shared server URL to list. After
-deploying, `tofu apply` will print a link that opens Claude's "Add custom connector" dialog
-pre-filled with your own instance's URL. This tool is not in Anthropic's Claude connector
-directory: the directory requires listed servers to call only endpoints their author owns
-or controls, and this one calls OLAT, which belongs to UZH.
+Registry and a PyPI package for local use. There is no shared server URL to list. This tool
+is not in Anthropic's Claude connector directory: the directory requires listed servers to
+call only endpoints their author owns or controls, and this one calls OLAT, which belongs to
+UZH.
 
-## Architecture
+## Security and privacy
 
-```mermaid
-flowchart LR
-    client[MCP client] -- stdio or HTTPS --> server[olat-mcp server]
-    server --> core[OLAT client: httpx + selectolax]
-    core -- session cookie, safe GETs --> olat[(lms.uzh.ch)]
-    core -. WebDAV, on UZH network only .-> olat
-    signin[One-time edu-ID sign-in in a browser] -- session cookie --> store[(keyring, or encrypted in your own GCP project)]
-    store --> core
-```
+What is stored, where, and who can read it:
+
+| Data | Where | Protection |
+| --- | --- | --- |
+| edu-ID password, MFA codes, edu-ID cookies | Nowhere | Typed only into the edu-ID page in your browser |
+| OLAT session cookie (local) | OS credential store | Windows Credential Manager, macOS Keychain or Secret Service |
+| OLAT session cookie (cloud) | Firestore in your project | Fernet-encrypted; key in Secret Manager, readable only by the service's account; never logged |
+| Calendar and RSS feed tokens | Same as the session cookie | Same as the session cookie |
+| GitHub OAuth client secret, session encryption key | Secret Manager in your project | Readable only by the service's account and you; the client secret never enters the OpenTofu state |
+| Course pages and files | Not stored in the cloud | Streamed through; a short in-memory cache only |
+
+Threats considered, and how they are handled:
+
+| Threat | Mitigation |
+| --- | --- |
+| Someone finds your service URL | Every request needs a GitHub sign-in, and only your login is allowed |
+| Someone gets read access to your Firestore | The cookie is encrypted with a key they also need from Secret Manager |
+| The session cookie leaks anyway | It only works for OLAT, expires when OLAT ends the session, and can be revoked by signing out of OLAT |
+| Prompt injection in course pages, files or forum posts | Tool output is marked as untrusted content; there are no write tools to abuse |
+| A bug or abuse runs up costs | Maximum of one instance, USD 5 budget alert |
+| Course material ends up in this repository | Test fixtures are synthetic HTML; tests never contact lms.uzh.ch |
+| Leaked secrets in the repository | Nothing secret is committed; CI deploys without key files |
+
+To revoke access at any time, sign out of OLAT in your browser, or delete the stored session
+(`olat-mcp logout`, or `tofu destroy` for the cloud setup).
 
 ## UZH rules and how this tool stays inside them
 
-This is how I read the rules that apply at UZH. It is my reading, not legal advice and not a statement from UZH.
+This is how I read the rules that apply at UZH. It is my reading, not legal advice and not a
+statement from UZH.
 
 | Rule | What it says | How olat-mcp handles it |
 | --- | --- | --- |
@@ -230,14 +390,58 @@ This is how I read the rules that apply at UZH. It is my reading, not legal advi
 
 What this means for the design:
 
-1. One instance per student, on Cloud Run in your own Google Cloud project. There is no shared service.
-2. Sign-in happens only in your browser. There is no automatic re-login on the server: when the OLAT session ends, you sign in again and hand over the new session.
-3. The session cookie is Fernet-encrypted in your own Firestore, with a key only your service can read, and is never logged.
+1. One instance per student, on Cloud Run in your own Google Cloud project. There is no
+   shared service.
+2. Sign-in happens only in your browser. There is no automatic re-login on the server: when
+   the OLAT session ends, you sign in again and hand over the new session.
+3. The session cookie is Fernet-encrypted in your own Firestore, with a key only your service
+   can read, and is never logged.
 4. The MCP endpoint needs authentication bound to you. Don't share its URL or token.
 5. Read-only. Keep-alive is one light request at an interval well under OLAT's idle timeout.
 6. No course files or pages are stored at rest in the cloud.
 7. To revoke, delete the stored session or sign out of OLAT.
 8. Default region is europe-west6 (Zurich).
+
+The remaining risk is that UZH reads "passing on" to include keeping a token with a cloud
+provider at all. In that case Option 1, which runs only on your computer, uses the same code.
+
+## Cost
+
+For one student the cloud setup is expected to cost nothing. Each service it uses has a free
+allowance far above what one person's OLAT questions need. Figures are Google's published
+free tier as of December 2026; check the linked pages before relying on them.
+
+| Service | Setting | Free allowance | Use for one student, per month |
+| --- | --- | --- | --- |
+| [Cloud Run](https://cloud.google.com/run/pricing) | Scale to zero, at most 1 instance, 1 vCPU, 512 MiB, request-based billing | 2 million requests, 180,000 vCPU-seconds, 360,000 GiB-seconds | ~3,000 keep-alive requests plus your questions; a few thousand vCPU-seconds |
+| [Cloud Scheduler](https://cloud.google.com/scheduler/pricing) | 1 job, every 15 minutes | 3 jobs per billing account | 1 job |
+| [Firestore](https://cloud.google.com/free/docs/free-cloud-features) | `(default)` database, native mode | 1 GiB, 50,000 reads and 20,000 writes a day | One session document and the OAuth clients |
+| [Secret Manager](https://cloud.google.com/free/docs/free-cloud-features) | 2 secrets, 1 version each | 6 active versions, 10,000 accesses | A few accesses per cold start |
+| [Artifact Registry](https://cloud.google.com/free/docs/free-cloud-features) | Remote repository caching the image from ghcr.io, keeps 2 versions | 0.5 GB | ~0.1 GB |
+| Cloud Logging | Default retention | 50 GiB | Request logs only |
+
+Expected total: **USD 0**. A budget alert (default 5 in your billing currency) emails you at
+50, 90 and 100 percent. Google Cloud has no hard spending cap, so the alert, the one-instance
+limit and the GitHub sign-in in front of every OLAT call are what keep a bug or a stranger
+from running up a bill.
+
+Free allowances for Cloud Run and Cloud Scheduler are per billing account, so running other
+projects on the same account counts against them. If Google Cloud is not an option, the same
+container on a small VPS costs about EUR 6 a month.
+
+## Roadmap
+
+1. OLAT client: courses, course tree, node text, folders, downloads, forums, feeds,
+   keep-alive. Done.
+2. Local MCP server over stdio, `olat-mcp login`, WebDAV fast path.
+3. Cloud deployment: Cloud Run, Firestore, Secret Manager, Scheduler and budget alert in
+   OpenTofu; GitHub sign-in for the connector.
+4. Self-host kit: one `tofu apply`, pre-filled connector link, tested by a second student.
+5. Releases on GitHub Container Registry, PyPI and the MCP Registry.
+
+Open questions being measured along the way: OLAT's real idle timeout and absolute session
+lifetime at UZH, and whether
+lms.uzh.ch serves requests from Google Cloud's Zurich region.
 
 ## Development
 
@@ -261,6 +465,9 @@ CI runs all of these on every push and pull request, on Python 3.12 and 3.13, pl
 It fails on any lint finding, formatting difference, type error, failing test, dead code,
 unused dependency, or branch coverage below 90%. Ruff runs with every rule enabled and mypy
 runs in strict mode; the few exceptions are listed in `pyproject.toml` with a reason.
+To keep modules small, files may have at most 100 lines and functions at most 20
+(`scripts/check_size.py`). Commits are checked too: every commit must be authored and
+committed by the maintainer and carry no trailers.
 Dependabot keeps actions, Python packages, the base image and the Google provider current.
 Every push to `main` and every version tag publishes the container image to
 `ghcr.io/patrickemoore/olat-mcp`.
