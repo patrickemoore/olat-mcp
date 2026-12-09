@@ -2,7 +2,7 @@
 
 Files may have at most 100 physical lines. Functions and methods may have at most 20 lines
 from the ``def`` line to their last line, not counting the docstring or blank lines. Biome
-holds JavaScript functions to the same 20 lines (web/biome.json).
+holds JavaScript and TypeScript functions to the same 20 lines (web/biome.json, ts/biome.json).
 """
 
 import ast
@@ -13,7 +13,7 @@ from pathlib import Path
 MAX_FILE_LINES = 100
 MAX_FUNCTION_LINES = 20
 ROOTS = ("src", "tests", "scripts")
-JS_ROOTS = ("web/setup", "web/extension", "web/test")
+JS_ROOTS = ("web/setup", "web/extension", "web/test", "ts/src", "ts/test")
 
 Function = ast.FunctionDef | ast.AsyncFunctionDef
 
@@ -61,7 +61,9 @@ def main() -> int:
     """Check every Python file under the source, test and script folders, and the JS files."""
     files = sorted(p for root in ROOTS for p in Path(root).rglob("*.py"))
     problems = [msg for path in files for msg in check_file(path)]
-    scripts = sorted(p for root in JS_ROOTS for p in Path(root).rglob("*.js"))
+    scripts = sorted(
+        p for root in JS_ROOTS for ext in ("*.js", "*.ts") for p in Path(root).rglob(ext)
+    )
     problems += [msg for path in scripts for msg in check_length(path)]
     for msg in problems:
         sys.stdout.write(msg + "\n")

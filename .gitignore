@@ -24,3 +24,5 @@ htmlcov/
 *_override.tf.json
 node_modules/
 olat-mcp-extension.zip
+.wrangler/
+coverage/

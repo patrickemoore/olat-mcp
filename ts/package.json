@@ -1,0 +1,25 @@
+{
+  "name": "olat-mcp-ts",
+  "private": true,
+  "description": "The olat-mcp server in TypeScript: one codebase for Cloudflare Workers and Cloud Run",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "check": "biome ci . && tsc -p . && vitest run --coverage",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "node-html-parser": "9.0.17",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@cloudflare/workers-types": "5.20261208.1",
+    "@types/node": "22.20.7",
+    "@vitest/coverage-v8": "5.1.2",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "wrangler": "4.172.1"
+  }
+}

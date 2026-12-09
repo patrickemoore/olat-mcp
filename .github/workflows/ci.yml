@@ -185,12 +185,31 @@ jobs:
           name: olat-mcp-extension
           path: olat-mcp-extension.zip
 
+  ts:
+    name: TypeScript server
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: ts/package-lock.json
+      - name: Lint, types and unit tests (Biome, TypeScript, Vitest with coverage)
+        working-directory: ts
+        run: |
+          npm ci
+          npm run check
+
   # Every check above, including the end-to-end tests, must pass before anything is published.
   # Publish jobs depend on this job only, so a new check is added in one place.
   checks:
     name: All checks
     if: always()
-    needs: [lint, test, history, infra, container, web]
+    needs: [lint, test, history, infra, container, web, ts]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
