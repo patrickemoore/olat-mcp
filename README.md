@@ -54,7 +54,7 @@ You need a UZH edu-ID and [uv](https://docs.astral.sh/uv/getting-started/install
 
 1. Install it:
    ```sh
-   uv tool install "olat-mcp[login] @ https://github.com/patrickemoore/olat-mcp/archive/refs/heads/main.tar.gz"
+   uv tool install "olat-mcp[login]"
    ```
 2. Sign in. Edge or Chrome opens on lms.uzh.ch; sign in with edu-ID as usual.
    ```sh
@@ -76,7 +76,7 @@ You need a Google account with billing set up. Google asks for a card even for t
    asks) and paste this. It creates a project, links billing and deploys with a hard
    spending limit:
    ```sh
-   uvx --from https://github.com/patrickemoore/olat-mcp/archive/refs/heads/main.tar.gz olat-mcp setup
+   uvx olat-mcp setup
    ```
 2. It ends by printing one command. Copy it into a terminal on your own computer (it needs
    uv, see above) and run it. Sign in with edu-ID in the window that opens.

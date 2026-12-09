@@ -40,6 +40,7 @@ def test_latest_asks_ghcr_for_the_digest(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setattr(urllib.request, "urlopen", urlopen)
     assert image.latest() == f"patrickemoore/olat-mcp@{DIGEST}"
     assert len(seen) == 2
+    assert seen[1].full_url.endswith(f"/manifests/{image.TAG}")  # type: ignore[union-attr]
 
 
 def test_offline_falls_back_to_the_tag(
@@ -49,5 +50,5 @@ def test_offline_falls_back_to_the_tag(
         raise OSError
 
     monkeypatch.setattr(image, "latest", offline)
-    assert setup.newest_image() is None
-    assert "default tag" in capsys.readouterr().err
+    assert setup.newest_image() == f"patrickemoore/olat-mcp:{image.TAG}"
+    assert "release tag" in capsys.readouterr().err

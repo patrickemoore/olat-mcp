@@ -44,10 +44,10 @@ def setup(args: argparse.Namespace, runner: Runner | None = None) -> int:
     return 0
 
 
-def newest_image() -> str | None:
-    """The newest image by digest, or ``None`` to deploy the configured tag."""
+def newest_image() -> str:
+    """This release's image by digest, or by tag when ghcr.io cannot be reached."""
     try:
         return image.latest()
     except (OSError, KeyError, ValueError):
-        say("Could not look up the newest image on ghcr.io; deploying the default tag.")
-        return None
+        say("Could not look up the image digest on ghcr.io; deploying the release tag.")
+        return image.tagged()

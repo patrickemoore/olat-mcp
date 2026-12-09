@@ -1,7 +1,7 @@
-"""The exact image to deploy: today's ``:main`` on ghcr.io, by digest.
+"""The exact image to deploy: this release's tag on ghcr.io, by digest.
 
-Cloud Run pulls through an Artifact Registry remote repository, which keeps serving the
-``:main`` it cached first. Deploying by digest makes every setup run roll out the newest image.
+Cloud Run pulls through an Artifact Registry remote repository, which keeps serving whatever
+it cached first for a tag. Deploying by digest rolls out exactly the published image.
 """
 
 from __future__ import annotations
@@ -9,8 +9,10 @@ from __future__ import annotations
 import json
 import urllib.request
 
+from olat_mcp.cli.setup.release import VERSION
+
 REPOSITORY = "patrickemoore/olat-mcp"
-TAG = "main"
+TAG = VERSION
 MANIFESTS = (
     "application/vnd.oci.image.index.v1+json, "
     "application/vnd.docker.distribution.manifest.list.v2+json, "
@@ -30,3 +32,8 @@ def latest() -> str:
     with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310
         digest = str(response.headers["Docker-Content-Digest"])
     return f"{REPOSITORY}@{digest}"
+
+
+def tagged() -> str:
+    """``REPOSITORY:TAG``, deployed when ghcr.io cannot be reached for the digest."""
+    return f"{REPOSITORY}:{TAG}"
