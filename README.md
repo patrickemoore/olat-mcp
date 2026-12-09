@@ -73,22 +73,19 @@ When OLAT signs you out, run `olat-mcp login` again.
 You need a Google account with billing set up. Google asks for a card even for the free tier.
 
 1. Open [Cloud Shell](https://shell.cloud.google.com/?show=terminal) (click Authorize if it
-   asks) and paste this. It creates a project, links billing, deploys with a hard spending
-   limit, and prints your service URL, an owner code and an "Add to Claude" link:
+   asks) and paste this. It creates a project, links billing and deploys with a hard
+   spending limit:
    ```sh
    uvx --from https://github.com/patrickemoore/olat-mcp/archive/refs/heads/main.tar.gz olat-mcp setup
    ```
-2. On your computer, sign in to OLAT and send the session to your instance:
-   ```sh
-   uvx --from "olat-mcp[login] @ https://github.com/patrickemoore/olat-mcp/archive/refs/heads/main.tar.gz" olat-mcp login --to SERVICE_URL
-   ```
-   It needs uv (see above) and asks for the owner code. Lost it? Run the command that
-   `login` prints in Cloud Shell to see it again.
-3. Open the "Add to Claude" link and enter the owner code when asked. Using ChatGPT? Add
-   the MCP URL as a custom MCP server with OAuth and enter the owner code; see
-   [docs/chatgpt.md](docs/chatgpt.md).
+2. It ends by printing one command. Copy it into a terminal on your own computer (it needs
+   uv, see above) and run it. Sign in with edu-ID in the window that opens.
+3. Your browser then opens Claude's "Add custom connector" dialog. Click Add, then Connect.
 
-When OLAT signs you out, repeat step 2. To remove everything, delete the Google Cloud project.
+The printed command carries your owner code, the key to your instance, so keep it private;
+nothing needs typing. In another browser, or in ChatGPT (see [docs/chatgpt.md](docs/chatgpt.md)),
+you are asked for the owner code, which setup also prints. When OLAT signs you out, run the
+command again. To remove everything, delete the Google Cloud project.
 
 ### Check that it works
 

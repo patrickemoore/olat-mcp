@@ -1,4 +1,4 @@
-"""The closing message: the owner code and the two steps left."""
+"""The closing message: one command to run on your own computer."""
 
 from __future__ import annotations
 
@@ -8,7 +8,12 @@ TARBALL = "https://github.com/patrickemoore/olat-mcp/archive/refs/heads/main.tar
 SETUP = f"uvx --from {TARBALL} olat-mcp setup"
 LOGIN = (
     # A tarball, not git+: some laptops have no git, and older git cannot fetch this repository.
-    f'uvx --from "olat-mcp[login] @ {TARBALL}" olat-mcp login --to {{service_url}}'
+    # The owner code rides after "#", so the student never copies it on its own.
+    f'uvx --from "olat-mcp[login] @ {TARBALL}" olat-mcp login --to "{{service_url}}#{{code}}"'
+)
+UV = (
+    "  (No uv yet? macOS/Linux: curl -LsSf https://astral.sh/uv/install.sh | sh\n"
+    '   Windows PowerShell: powershell -c "irm https://astral.sh/uv/install.ps1 | iex")'
 )
 
 
@@ -23,17 +28,15 @@ def text(outputs: dict[str, str], seconds: float) -> str:
     return f"""
 Your olat-mcp instance is running at {outputs["service_url"]}
 
-Your owner code: {outputs["owner_code"]}
-(keep it private; you need it twice below. To see it again, re-run: {SETUP})
+Last step: copy this one command into a terminal on your own computer and run it.
+  {LOGIN.format(service_url=outputs["service_url"], code=outputs["owner_code"])}
+{UV}
+Sign in with edu-ID in the window that opens. Your browser then opens Claude: click
+Add, then Connect. (The command holds your owner code: keep it private.)
 
-Step A, on your own computer (needs uv, https://docs.astral.sh/uv/):
-  {LOGIN.format(service_url=outputs["service_url"])}
-  Paste the owner code, then sign in with edu-ID in the browser that opens.
-
-Step B: open this link, click Add, then Connect, and enter the owner code:
-  {outputs["claude_connector_link"]}
-
-Other MCP clients: {outputs["mcp_url"]}
+Other MCP clients: {outputs["mcp_url"]}, owner code {outputs["owner_code"]}
+Claude on another browser: {outputs["claude_connector_link"]}
+To see all this again, run: {SETUP}
 
 Setup took {duration(seconds)}.
 """

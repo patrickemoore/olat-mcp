@@ -39,6 +39,7 @@ def test_login_asks_again_for_a_wrong_code_without_signing_in_again(
             204 if request.headers["Authorization"] == "Bearer good" else 401
         )
     )
+    respx.post(URL + "/pair").mock(return_value=httpx.Response(404))
     assert login.login(URL, 30) == 0
     assert prompts == [owner_code.PROMPT, owner_code.PROMPT]
     assert route.call_count == 2

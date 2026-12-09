@@ -53,18 +53,23 @@ class RemoteSessionStore:
         """Make the instance delete its session."""
         self._send("DELETE")
 
-    def _send(self, method: str, body: str | None = None) -> None:
+    def pair(self) -> str:
+        """A short-lived link that marks this browser as the owner's, then opens Claude."""
+        return str(self._send("POST", path="/pair").json()["url"])
+
+    def _send(self, method: str, body: str | None = None, path: str = "/session") -> httpx.Response:
         headers = {"Authorization": f"Bearer {self.owner_code}"}
         if body is not None:
             headers["Content-Type"] = "application/json"
         try:
             response = self._client.request(
-                method, f"{self.url}/session", content=body, headers=headers
+                method, f"{self.url}{path}", content=body, headers=headers
             )
         except httpx.TransportError as exc:
             msg = f"could not reach {self.url}: {exc}"
             raise RuntimeError(msg) from exc
         _check(response)
+        return response
 
 
 def _check(response: httpx.Response) -> None:
@@ -76,5 +81,6 @@ def _check(response: httpx.Response) -> None:
         msg = "too many wrong owner codes; the instance is locked. Try again in 15 minutes."
         raise RuntimeError(msg)
     if not response.is_success:
-        msg = f"the instance answered HTTP {status} to {response.request.method} /session"
+        request = response.request
+        msg = f"the instance answered HTTP {status} to {request.method} {request.url.path}"
         raise RuntimeError(msg)

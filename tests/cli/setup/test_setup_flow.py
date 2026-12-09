@@ -48,7 +48,7 @@ def test_fresh_project(infra: Path, capsys: pytest.CaptureFixture[str]) -> None:
     project = state.load()["project"]
     assert f"gcloud projects create {project} --name=olat-mcp" in fake.calls
     assert f"gcloud billing projects link {project} --billing-account=A1" in fake.calls
-    assert "Your owner code: OWNER_CODE" in capsys.readouterr().out
+    assert 'login --to "SERVICE_URL#OWNER_CODE"' in capsys.readouterr().out
 
 
 def test_rerun_keeps_project_and_billing(infra: Path) -> None:

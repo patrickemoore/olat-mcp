@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 import sys
+from urllib.parse import urlsplit
 
 ENV = "OLAT_MCP_OWNER_CODE"
 PROMPT = "Owner code: "
@@ -50,5 +51,5 @@ def ask(url: str) -> str:
 
 
 def owner_code(url: str) -> str:
-    """The owner code for the instance at ``url``."""
-    return os.environ.get(ENV) or from_gcloud(url) or ask(url)
+    """The owner code: after ``#`` in ``url`` (as setup prints it), or found elsewhere."""
+    return urlsplit(url).fragment or os.environ.get(ENV) or from_gcloud(url) or ask(url)

@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import getpass
 import sys
+import webbrowser
 from typing import TYPE_CHECKING
 
 from olat_mcp.cli import owner_code as code
@@ -37,7 +38,7 @@ def open_store(to: str | None) -> tuple[SessionStore, str]:
 
         return KeychainSessionStore(), "this computer's keychain"
     url = remote.service_url(to)
-    return remote.RemoteSessionStore(url, code.owner_code(url)), f"your instance at {url}"
+    return remote.RemoteSessionStore(url, code.owner_code(to)), f"your instance at {url}"
 
 
 def with_retries(store: SessionStore, use: Callable[[SessionStore], None]) -> None:
@@ -63,7 +64,21 @@ def login(to: str | None, wait_seconds: float) -> int:
     state = asyncio.run(sign_in(wait_seconds))
     with_retries(store, lambda s: s.save(state))
     sys.stderr.write(f"Signed in. OLAT session saved to {where}.\n")
+    if isinstance(store, remote.RemoteSessionStore):
+        open_claude(store)
     return 0
+
+
+def open_claude(store: remote.RemoteSessionStore) -> None:
+    """Open Claude's connector dialog in a browser that the instance will know as yours."""
+    try:
+        link = store.pair()
+    except RuntimeError:
+        return  # an older instance without /pair: the setup's "Add to Claude" link still works
+    if webbrowser.open(link):
+        sys.stderr.write("Your browser now opens Claude: click Add, then Connect.\n")
+    else:
+        sys.stderr.write(f"To connect Claude, open this link within 2 minutes:\n  {link}\n")
 
 
 def logout(to: str | None) -> int:
