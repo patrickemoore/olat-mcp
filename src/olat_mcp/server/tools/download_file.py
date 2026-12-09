@@ -26,6 +26,9 @@ def tool(session: OlatSession, download_dir: Path) -> Callable[..., Awaitable[st
         """
         async with session.open() as olat:
             key = await course_key(olat, course)
+            if not (key.isdigit() and node.isdigit()):
+                msg = "course and node ids are numbers"
+                raise ValueError(msg)
             target = download_dir / key / node
             target.mkdir(parents=True, exist_ok=True)
             return str(await olat.download(key, node, path, target))
