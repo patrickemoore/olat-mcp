@@ -63,6 +63,14 @@ Known and accepted:
 - Dynamic client registration accepts any redirect address, as the MCP spec expects. The
   consent page shows where the code goes; check it before you type the owner code.
 - The owner code and session key are in the OpenTofu state, in your own bucket.
+- The laptop command that setup prints holds the owner code, so it lands in your shell
+  history. That is your own computer; anyone who can read it could also run your sessions.
+- The browser that `login --to` opens keeps a 90-day cookie that skips the owner code on
+  the consent page (SameSite=Lax, HttpOnly). The two-minute ticket that sets it appears in
+  the service's request log, which only the project owner can read.
+- `/keepalive` checks the token's signature and account, not its audience: the uptime check
+  names the service's hashed run.app URL, which the service can't know. The account is your
+  project's own Monitoring service agent.
 - The service runs the `main` image and setup downloads `main`. Once releases are tagged,
   both should pin a release. The Docker base images are pinned by digest and OpenTofu
   providers by hash in `infra/.terraform.lock.hcl`; Dependabot keeps both current.

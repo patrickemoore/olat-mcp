@@ -10,6 +10,7 @@ from starlette.routing import Route
 
 from olat_mcp.server.hosted.owner_auth.check import Verdict
 from olat_mcp.server.hosted.owner_auth.page import consent_page, error_page
+from olat_mcp.server.hosted.owner_auth.pairing import remembered
 
 if TYPE_CHECKING:
     from starlette.requests import Request
@@ -44,7 +45,8 @@ class ConsentRoutes:
         """Render the page for the sealed request in the query string."""
         sealed = request.query_params.get("request", "")
         found = self._open(sealed)
-        return _page(sealed, *found) if found else error_page(EXPIRED)
+        owner = remembered(self._sealer, request)
+        return _page(sealed, *found, owner=owner) if found else error_page(EXPIRED)
 
     async def submit(self, request: Request) -> Response:
         """Redirect back to the client with a code if the owner code is right."""
@@ -53,7 +55,8 @@ class ConsentRoutes:
         found = self._open(sealed)
         if found is None:
             return error_page(EXPIRED)
-        verdict = await self._check.check(given)
+        owner = remembered(self._sealer, request)
+        verdict = Verdict.OK if owner else await self._check.check(given)
         if verdict is not Verdict.OK:
             error, status = (LOCKED, 429) if verdict is Verdict.LOCKED else (WRONG, 401)
             return _page(sealed, *found, error=error, status=status)
@@ -71,11 +74,23 @@ class ConsentRoutes:
         return pending, client.client_name or pending["client_id"]
 
 
-def _page(
-    sealed: str, pending: dict[str, Any], name: str, *, error: str = "", status: int = 200
+def _page(  # noqa: PLR0913 - the page's fields
+    sealed: str,
+    pending: dict[str, Any],
+    name: str,
+    *,
+    owner: bool = False,
+    error: str = "",
+    status: int = 200,
 ) -> Response:
-    uri = pending["redirect_uri"]
-    return consent_page(client=name, redirect_uri=uri, request=sealed, error=error, status=status)
+    return consent_page(
+        client=name,
+        redirect_uri=pending["redirect_uri"],
+        request=sealed,
+        error=error,
+        status=status,
+        owner=owner,
+    )
 
 
 def _without_seal_claims(claims: dict[str, Any]) -> dict[str, Any]:

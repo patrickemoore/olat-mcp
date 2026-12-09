@@ -37,7 +37,7 @@ class SessionRoutes:
 
     async def push(self, request: Request) -> Response:
         """Save the :meth:`SessionState.to_json` body: 204, 400, 401 or 429."""
-        denied = await self._deny(request)
+        denied = await deny(self._check, request)
         if denied is not None:
             return denied
         state = parse_session(await request.body())
@@ -48,20 +48,22 @@ class SessionRoutes:
 
     async def clear(self, request: Request) -> Response:
         """Forget the stored session (``olat-mcp logout``): 204, 401 or 429."""
-        denied = await self._deny(request)
+        denied = await deny(self._check, request)
         if denied is not None:
             return denied
         await run_in_threadpool(self._store.clear)
         return Response(status_code=204)
 
-    async def _deny(self, request: Request) -> Response | None:
-        scheme, _, code = request.headers.get("authorization", "").partition(" ")
-        verdict = await self._check.check(code if scheme.lower() == "bearer" else "")
-        if verdict is Verdict.LOCKED:
-            return Response("Too many wrong owner codes.", status_code=429)
-        if verdict is Verdict.WRONG:
-            return Response(status_code=401, headers={"WWW-Authenticate": "Bearer"})
-        return None
+
+async def deny(check: OwnerCheck, request: Request) -> Response | None:
+    """401 or 429 unless the request carries the owner code as a bearer token."""
+    scheme, _, code = request.headers.get("authorization", "").partition(" ")
+    verdict = await check.check(code if scheme.lower() == "bearer" else "")
+    if verdict is Verdict.LOCKED:
+        return Response("Too many wrong owner codes.", status_code=429)
+    if verdict is Verdict.WRONG:
+        return Response(status_code=401, headers={"WWW-Authenticate": "Bearer"})
+    return None
 
 
 def parse_session(body: bytes) -> SessionState | None:
