@@ -1,5 +1,4 @@
 import { expect, test } from "vitest";
-import { sessionToJson } from "../../../../src/client/session-json.ts";
 import { localStores } from "../../../../src/hosts/node/cli/local.ts";
 import { login, logout } from "../../../../src/hosts/node/cli/login.ts";
 import { fakeDeps, SIGNED_IN } from "./fake-deps.ts";
