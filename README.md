@@ -107,7 +107,8 @@ with a link. If it says the session has expired, sign in again.
   handing your login to someone else. This is my reading of them, not UZH's.
 
 Details: [security and UZH rules](docs/security.md), [cost](docs/cost.md),
-[design decisions](docs/design.md), [development and live verification](docs/development.md).
+[design decisions](docs/design.md), [development and live verification](docs/development.md),
+[alternatives and why this exists](docs/alternatives.md).
 
 ## License
 
