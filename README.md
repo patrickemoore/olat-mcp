@@ -107,6 +107,13 @@ Details: [security and UZH rules](docs/security.md), [cost](docs/cost.md),
 [design decisions](docs/design.md), [development and live verification](docs/development.md),
 [alternatives and why this exists](docs/alternatives.md).
 
+## Disclaimer
+
+Unofficial. Not affiliated with or endorsed by UZH or frentix/OpenOlat; their names and
+trademarks belong to their owners. Provided as is, with no warranty. You are responsible for
+following UZH's rules and the edu-ID terms. Nothing here is legal advice. See
+[docs/disclaimer.md](docs/disclaimer.md).
+
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE).
