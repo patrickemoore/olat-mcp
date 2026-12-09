@@ -14,6 +14,61 @@ Status: early development. Nothing here is usable yet.
 This is a personal project by a UZH student. It is not affiliated with or endorsed by the
 University of Zurich or frentix.
 
+## Getting started
+
+olat-mcp is not usable yet. These are the steps it is being built around; this section will
+be kept in sync as each piece lands.
+
+You need a UZH edu-ID that can sign in to [lms.uzh.ch](https://lms.uzh.ch) and an MCP
+client such as Claude Desktop.
+
+### Run it on your own computer
+
+1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/). On Windows:
+   `powershell -c "irm https://astral.sh/uv/install.ps1 | iex"`.
+2. Install olat-mcp:
+   ```sh
+   uv tool install git+https://github.com/patrickemoore/olat-mcp
+   ```
+3. Sign in once. A browser window opens on lms.uzh.ch; sign in with edu-ID as usual. The
+   session is saved in your operating system's credential store.
+   ```sh
+   olat-mcp login
+   ```
+4. Add the server to your MCP client. For Claude Desktop, open Settings, Developer, Edit
+   Config, and add:
+   ```json
+   {
+     "mcpServers": {
+       "olat": { "command": "olat-mcp", "args": ["serve"] }
+     }
+   }
+   ```
+5. Restart the client and ask something like "what's new in my OLAT courses?".
+
+When OLAT signs you out, run `olat-mcp login` again.
+
+### Run it in your own Google Cloud project
+
+This lets you use it from your phone or claude.ai without your computer being on. It stays
+within Google Cloud's free tier for one user.
+
+1. Create a Google Cloud project with billing enabled, and install
+   [OpenTofu](https://opentofu.org/docs/intro/install/) and the
+   [gcloud CLI](https://cloud.google.com/sdk/docs/install).
+2. Deploy:
+   ```sh
+   gcloud auth application-default login
+   cd infra
+   tofu init
+   tofu apply -var project_id=YOUR_PROJECT_ID
+   ```
+3. Open the service URL that `tofu apply` prints, sign in to OLAT in your browser and hand
+   the session over as shown there.
+4. Add the URL as a custom connector in your MCP client.
+
+To remove everything, run `tofu destroy -var project_id=YOUR_PROJECT_ID`.
+
 ## Design
 
 These are the decisions the code is built around, and why.
