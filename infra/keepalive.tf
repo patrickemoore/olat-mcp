@@ -25,6 +25,7 @@ resource "google_monitoring_uptime_check_config" "keepalive" {
   http_check {
     path           = "/keepalive"
     request_method = "POST"
+    content_type   = "URL_ENCODED" # required for POST; the body stays empty
     use_ssl        = true
 
     service_agent_authentication {
