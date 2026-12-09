@@ -162,8 +162,8 @@ bucket, fetch a checksum-verified OpenTofu if none is installed, and apply `infr
 short-lived gcloud access token, so no application-default login is needed. It is
 idempotent, so it can be re-run at any time. Counted on the setup steps: from about
 20 shell commands, four tools to install, a GitHub OAuth app form and a hand-edited tfvars
-file (about 20 to 30 minutes), down to one button, one command and two pastes of the owner
-code (an estimated 10 minutes, mostly waiting for the deploy).
+file (about 20 to 30 minutes), down to one command in Cloud Shell, one on your computer and
+two pastes of the owner code (an estimated 10 minutes, mostly waiting for the deploy).
 
 **Sign-in in your own browser, and only the OLAT session leaves it.** `olat-mcp login`
 opens Edge or Chrome (Playwright, falling back to its own Chromium) on lms.uzh.ch in a
