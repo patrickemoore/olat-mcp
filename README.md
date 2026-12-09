@@ -477,8 +477,18 @@ Dependabot keeps actions, Python packages, the base image and the Google provide
 Every push to `main` and every version tag publishes the container image to
 `ghcr.io/patrickemoore/olat-mcp`.
 
-Tests never contact lms.uzh.ch. Tests that need a real signed-in session are marked `live`,
-are skipped by default, and can be run locally with `uv run pytest -m live`.
+Tests never contact lms.uzh.ch. End-to-end tests in `tests/e2e/` run the real client
+against a fake lms.uzh.ch (`tests/fake_olat/`) that mimics one student account: the
+`window.name` reload page, course menus with collapsed branches, folder downloads, forum
+threads and the personal feeds. Its pages are synthetic, with made-up names and ids, so no
+personal data ends up in this public repository. The fake site fails a test on any request
+the real client should never send, such as a GET to a component URL or an event off the
+read-only allow-list.
+
+Tests that need a real signed-in session are marked `live`, are skipped by default, and can
+be run locally with `uv run pytest -m live`. `scripts/live_smoke.py` runs every client call
+once against your own account (the session from `olat-mcp login`, or a `JSESSIONID` in
+`OLAT_JSESSIONID`) and prints a short report to compare with what the browser shows.
 
 ## License
 
