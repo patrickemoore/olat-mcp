@@ -1,0 +1,50 @@
+name: Ops
+
+# Runs one shell command with gcloud, tofu and uv signed in to an olat-mcp
+# project, for deploys and checks without a laptop. Needs a one-time grant from
+# scripts/ops-access.sh; only a manual run of this file can use it.
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Google Cloud project ID
+        required: true
+      number:
+        description: Google Cloud project number
+        required: true
+      command:
+        description: Shell command to run
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: ops-${{ inputs.project }}
+
+jobs:
+  run:
+    name: Run command
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          project_id: ${{ inputs.project }}
+          workload_identity_provider: projects/${{ inputs.number }}/locations/global/workloadIdentityPools/olat-mcp-ops/providers/github
+          service_account: olat-mcp-ops@${{ inputs.project }}.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: 1.13.11
+          tofu_wrapper: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Command
+        env:
+          COMMAND: ${{ inputs.command }}
+          PROJECT: ${{ inputs.project }}
+        run: bash -euo pipefail -c "$COMMAND"
