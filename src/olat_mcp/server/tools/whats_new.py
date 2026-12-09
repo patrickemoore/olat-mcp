@@ -30,10 +30,13 @@ def tool(session: OlatSession) -> Callable[..., Awaitable[list[NewsItem]]]:
     feed: list[str] = []
 
     async def whats_new(since: datetime | None = None) -> list[NewsItem]:
-        """List new files, forum posts and news from the courses the user subscribes to.
+        """List recent files, forum posts and news from the courses the user subscribes to.
+
+        OLAT's feed already holds only recent notifications, newest first, and often gives
+        no dates; items without a date are always returned.
 
         Args:
-            since: Only items published at or after this time (ISO 8601). All items if empty.
+            since: Drop dated items published before this time (ISO 8601). Optional.
         """
         async with session.open() as olat:
             feed[:] = feed or [await olat.find_news_feed_url()]

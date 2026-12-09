@@ -1,4 +1,4 @@
-from helpers import course_page, fixture
+from helpers import LEAF, course_page, fixture
 
 from olat_mcp.client.courses.parse import parse_courses, parse_tree
 
@@ -24,6 +24,7 @@ def test_collapsed_tree() -> None:
     assert [n.has_children for n in nodes] == [True, False, True, False, False]
     assert nodes[0].title == "26HS Example Course on Algorithms (L+E)"
     assert nodes[2].title == "Project"
+    assert nodes[1].title == "Course Information"  # the label, not the description in title=
 
 
 def test_expanded_tree() -> None:
@@ -35,3 +36,9 @@ def test_expanded_tree() -> None:
 def test_tree_entry_without_link() -> None:
     (node,) = parse_tree("<div class='o_tree'><ul><li data-nodeid='5'>x</li></ul></div>")
     assert (node.id, node.title, node.type) == ("5", "", "")
+
+
+def test_document_node() -> None:
+    leaf = LEAF.format(id="6", icon="o_filetype_file", title="Syllabus")
+    (node,) = parse_tree(f"<div class='o_tree'><ul>{leaf}</ul></div>")
+    assert (node.title, node.type) == ("Syllabus", "document")

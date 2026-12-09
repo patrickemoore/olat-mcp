@@ -27,15 +27,50 @@ Dependabot keeps actions, Python packages, the base image and the Google provide
 Every push to `main` and every version tag publishes the container image to
 `ghcr.io/patrickemoore/olat-mcp`.
 
-Tests never contact lms.uzh.ch. End-to-end tests in `tests/e2e/` run the real client
-against a fake lms.uzh.ch (`tests/fake_olat/`) that mimics one student account: the
-`window.name` reload page, course menus with collapsed branches, folder downloads, forum
-threads and the personal feeds. Its pages are synthetic, with made-up names and ids, so no
-personal data ends up in this public repository. The fake site fails a test on any request
-the real client should never send, such as a GET to a component URL or an event off the
-read-only allow-list.
+## Testing and verification
 
-Tests that need a real signed-in session are marked `live`, are skipped by default, and can
-be run locally with `uv run pytest -m live`. `scripts/live_smoke.py` runs every client call
-once against your own account (the session from `olat-mcp login`, or a `JSESSIONID` in
-`OLAT_JSESSIONID`) and prints a short report to compare with what the browser shows.
+Tests never contact lms.uzh.ch. They run in three layers, all in CI:
+
+- **Unit tests** for each parser and the HTTP safety rules, on small synthetic pages.
+- **End-to-end tests** (`tests/e2e/`) build the real MCP server, call every tool through a
+  real MCP client, and let the real OLAT client underneath talk to a fake lms.uzh.ch
+  (`tests/fake_olat/`). The fake mimics one student account: the `window.name` reload page,
+  course menus with collapsed branches, single pages in iframes, folder downloads, forum
+  threads, event answers wrapped in HTML as the real site sends them, the personal feeds and
+  session expiry. Its pages are synthetic, with made-up names and ids, so no personal data
+  ends up in this public repository. It fails a test on any request the client should never
+  send, such as a GET to a component URL or an event off the read-only allow-list.
+- **Container smoke test** (`scripts/container_smoke.py`) starts the built image and checks
+  that `/mcp` asks for a token, that the metadata it points to answers, and that
+  `/keepalive` refuses unauthenticated calls.
+
+Because the fake site can only be as right as our idea of OLAT, two checks run against the
+real lms.uzh.ch with your own account. Neither runs in CI, and neither stores anything.
+
+1. **Browser check** (no install needed): sign in to lms.uzh.ch, open the developer console
+   on any OLAT page, paste [`scripts/browser_check.js`](../scripts/browser_check.js) and press
+   Enter. It makes the same read-only requests as the tools and prints PASS or FAIL per
+   check, with counts only, so the output is safe to share in an issue.
+2. **Client smoke test**: after `olat-mcp login`, run `uv run python scripts/live_smoke.py`.
+   It runs every client call once with the saved session (or a `JSESSIONID` in
+   `OLAT_JSESSIONID`) and prints a short report to compare with what the browser shows.
+   Tests marked `live` can be run the same way with `uv run pytest -m live`.
+
+Last verified against lms.uzh.ch on 9 December 2026 (OpenOLAT as run by UZH, HS 2026,
+one student account with seven courses), browser check:
+
+| Check | Result |
+| --- | --- |
+| Course list, finished-courses tab | PASS (7 courses, 0 finished) |
+| Course menus | PASS (node types seen: course, blog, page, structure, folder, forum, contact, info, video, enrolment, document) |
+| Single page in an iframe | PASS (served from `/m/` as HTML) |
+| Folder table and download event | PASS |
+| Forum thread (select event) | PASS |
+| Personal RSS feed (subscriptions tab event) | PASS (works without cookies) |
+
+That first live run found three bugs the synthetic pages had hidden, all fixed since: OLAT
+answers events with its commands wrapped in a small HTML page rather than plain JSON (which
+broke downloads, forum threads, finished courses and the feed lookup); a menu link's
+`title` often holds the node's description rather than its name; and document nodes use a
+file-type icon. Two limits it showed: items in the personal RSS feed carry no dates, and
+document nodes show their PDF in a viewer the tools do not read yet.

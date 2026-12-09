@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pytest
-from fake_olat import COURSE, FOLDER, FORUM
+from fake_olat import COURSE, FOLDER, FORUM, INTRO, SHEET
 
 from e2e.conftest import SiteClient
 from olat_mcp.client import NotFoundError, OlatError
@@ -28,10 +28,10 @@ async def test_list_folder(olat_site: SiteClient) -> None:
 async def test_download(olat_site: SiteClient, tmp_path: Path) -> None:
     site, client = olat_site
     sheet = await client.download(COURSE, FOLDER, "sheet 1.pdf", tmp_path)
-    assert sheet.read_bytes() == b"%PDF-1.4 example exercise sheet 1\n"
+    assert sheet.read_bytes() == SHEET
     intro = await client.download(COURSE, FOLDER, "/Slides/intro.pdf", tmp_path)
     assert intro == tmp_path / "intro.pdf"
-    assert intro.read_bytes().startswith(b"%PDF-1.4 example introduction")
+    assert intro.read_bytes() == INTRO
     assert ("GET", "/m/dl-intro/") in site.requests
 
 

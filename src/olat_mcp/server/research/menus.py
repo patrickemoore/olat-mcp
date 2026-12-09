@@ -5,6 +5,8 @@ from __future__ import annotations
 import time
 from typing import TYPE_CHECKING
 
+from olat_mcp.server.cache import TtlCache
+
 if TYPE_CHECKING:
     from collections.abc import Callable
 
@@ -19,16 +21,13 @@ class MenuCache:
 
     def __init__(self, ttl: float = TTL, clock: Callable[[], float] = time.monotonic) -> None:
         """Keep menus for ``ttl`` seconds as measured by ``clock``."""
-        self._ttl = ttl
-        self._clock = clock
-        self._menus: dict[str, tuple[float, list[TreeNode]]] = {}
+        self._menus: TtlCache[str, list[TreeNode]] = TtlCache(ttl, clock=clock)
 
     async def get(self, olat: OlatClient, course: str) -> list[TreeNode]:
         """The menu of ``course``, from memory if it is fresh enough."""
-        now = self._clock()
         cached = self._menus.get(course)
-        if cached is not None and now - cached[0] < self._ttl:
-            return cached[1]
-        nodes = await olat.course_tree(course)
-        self._menus[course] = (now, nodes)
-        return nodes
+        return (
+            cached
+            if cached is not None
+            else self._menus.put(course, await olat.course_tree(course))
+        )

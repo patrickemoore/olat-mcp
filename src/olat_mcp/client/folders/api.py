@@ -45,6 +45,15 @@ class FoldersApi(ClientBase):
         max_bytes: int = _DEFAULT_MAX_DOWNLOAD,
     ) -> Path:
         """Save the file at ``path`` in a folder node into directory ``dest``."""
+        name, data = await self.read_file(course, node, path, max_bytes=max_bytes)
+        out = dest / Path(name).name
+        out.write_bytes(data)
+        return out
+
+    async def read_file(
+        self, course: str, node: str, path: str, *, max_bytes: int = _DEFAULT_MAX_DOWNLOAD
+    ) -> tuple[str, bytes]:
+        """The name and bytes of the file at ``path`` in a folder node, held only in memory."""
         parent, _, name = path.strip("/").rpartition("/")
         _, html = await self._http.get_page(node_path(course, node) + folder_path(parent))
         entry = next((e for e in parse_folder(html) if e.name == name), None)
@@ -55,19 +64,14 @@ class FoldersApi(ClientBase):
         if target is None:
             msg = "OLAT did not hand out a download link"
             raise OlatError(msg)
-        return await self._save(target, dest / Path(name).name, max_bytes)
+        return name, await self._read(target, name, max_bytes)
 
-    async def _save(self, target: str, out: Path, max_bytes: int) -> Path:
-        written = 0
+    async def _read(self, target: str, name: str, max_bytes: int) -> bytes:
+        data = bytearray()
         async with self._http.stream(target) as response:
-            with out.open("wb") as file:
-                async for chunk in response.aiter_bytes():
-                    written += len(chunk)
-                    if written > max_bytes:
-                        break
-                    file.write(chunk)
-        if written > max_bytes:
-            out.unlink()  # noqa: ASYNC240 - one local file, after the download
-            msg = f"{out.name} is larger than {max_bytes} bytes"
-            raise OlatError(msg)
-        return out
+            async for chunk in response.aiter_bytes():
+                data += chunk
+                if len(data) > max_bytes:
+                    msg = f"{name} is larger than {max_bytes} bytes"
+                    raise OlatError(msg)
+        return bytes(data)
