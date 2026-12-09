@@ -17,6 +17,7 @@ from fake_olat.data import (
     ROOT,
     RSS_URL,
     SESSION_COOKIE,
+    TASK,
 )
 from fake_olat.site import FakeOlat
 
@@ -33,5 +34,6 @@ __all__ = [
     "ROOT",
     "RSS_URL",
     "SESSION_COOKIE",
+    "TASK",
     "FakeOlat",
 ]

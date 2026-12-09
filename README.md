@@ -44,9 +44,13 @@ Version 1 is read-only. These are the tools an MCP client gets:
 | `download_file` | Saves a file to `~/Downloads/OLAT`; only offered when it runs on your computer |
 | `whats_new` | New files, forum posts and news from your subscriptions, optionally since a time |
 | `forum_threads`, `read_thread` | Forum thread lists and posts |
+| `deadlines` | Upcoming task and test deadlines across your courses, soonest first, with status |
+| `grades` | Results and feedback of tasks, tests and assessments, as OLAT shows them |
+| `session_status` | Whether the OLAT session still works, and when you last signed in |
 
 Courses can be named by key or by a rough title ("ATAI"). Every result includes a link back
-to the OLAT page, so you can check the source. A `calendar` tool backed by OLAT's calendar
+to the OLAT page, so you can check the source. When the session runs out, every tool says so
+and tells you to run `olat-mcp login`, so Claude or ChatGPT can pass that on in the chat. A `calendar` tool backed by OLAT's calendar
 feed is planned for 1.1.
 
 ## Getting started

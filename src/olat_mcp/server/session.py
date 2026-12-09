@@ -59,6 +59,12 @@ class OlatSession:
         except SessionExpiredError:
             return False
 
+    async def status(self) -> tuple[bool, str | None]:
+        """Whether the stored session still works, and when the student signed in."""
+        alive = await self.keep_alive()
+        state = self._open_store().load()
+        return alive, state.signed_in_at if state else None
+
 
 async def course_key(olat: OlatClient, course: str) -> str:
     """The key of ``course``, given as a key or as words from its title."""

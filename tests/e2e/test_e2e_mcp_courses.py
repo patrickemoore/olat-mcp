@@ -16,6 +16,9 @@ TOOLS = {
     "forum_threads",
     "read_thread",
     "whats_new",
+    "deadlines",
+    "grades",
+    "session_status",
 }
 ALGORITHMS = "26HS Example Course on Algorithms (L+E)"
 
