@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import secrets
 import string
 from typing import TYPE_CHECKING
@@ -18,6 +19,11 @@ BOOTSTRAP_APIS = (
     "serviceusage.googleapis.com",
     "storage.googleapis.com",
 )
+CLOUD_SHELL = "https://shell.cloud.google.com/?show=terminal"
+NO_CLOUD_SHELL_CREDENTIALS = (
+    "this Cloud Shell session has no Google credentials. Turn off ephemeral mode (More menu), "
+    "click Authorize when Cloud Shell asks, and run setup again."
+)
 STATE_LOCATION = "us-central1"  # in Cloud Storage's always-free regions
 
 
@@ -25,12 +31,15 @@ def ensure_account(runner: Runner) -> None:
     """Make sure gcloud is installed and signed in."""
     if runner.which("gcloud") is None:
         msg = (
-            f"gcloud not found. Use the Cloud Shell button in the README, or install it: {INSTALL}"
+            f"gcloud not found. Run setup in Cloud Shell ({CLOUD_SHELL}), or install it: {INSTALL}"
         )
         raise SetupError(msg)
-    get = ["gcloud", "config", "get-value", "account"]
+    get = ["gcloud", "auth", "list", "--filter=status:ACTIVE", "--format=value(account)"]
     account = runner.run(get)
-    if account in {"", "(unset)"}:
+    if not account:
+        if os.environ.get("CLOUD_SHELL") == "true":
+            # Cloud Shell signs gcloud in by itself, except in ephemeral sessions.
+            raise SetupError(NO_CLOUD_SHELL_CREDENTIALS)
         runner.run(["gcloud", "auth", "login"], capture=False)
         account = runner.run(get)
     say(f"Google account: {account}")

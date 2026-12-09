@@ -154,7 +154,7 @@ Codes and tokens are Fernet-encrypted with keys derived from the session key, ev
 authorization asks for the code again, and ten wrong codes lock the page for 15 minutes.
 This removed the slowest manual step of the setup and the need for a GitHub account.
 
-**One command to deploy.** `olat-mcp setup` (the Cloud Shell button runs it) does what used
+**One command to deploy.** `olat-mcp setup` (one command in Cloud Shell) does what used
 to be a page of instructions: create the project, link billing, enable APIs, create a state
 bucket, fetch a checksum-verified OpenTofu if none is installed, and apply `infra/` with a
 short-lived gcloud access token, so no application-default login is needed. It is
@@ -202,7 +202,7 @@ which belongs to UZH.
    OpenTofu. Done.
 4. MCP server: eight read-only tools over stdio and HTTP, owner-code sign-in for the
    connector. Done. WebDAV fast path still to do.
-5. Self-host kit: Cloud Shell button and `olat-mcp setup`, pre-filled connector link, tested
+5. Self-host kit: `olat-mcp setup` in Cloud Shell, pre-filled connector link, tested
    by a second student.
 6. Releases on GitHub Container Registry, PyPI and the MCP Registry.
 

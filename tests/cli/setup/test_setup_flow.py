@@ -33,7 +33,10 @@ def args(infra: Path, project: str | None = None) -> argparse.Namespace:
 
 
 def runner(**extra: str) -> FakeRunner:
-    answers = {"gcloud config get-value account": "me@x", "/bin/tofu -chdir": RAW}
+    answers = {
+        "gcloud auth list --filter=status:ACTIVE --format=value(account)": "me@x",
+        "/bin/tofu -chdir": RAW,
+    }
     answers |= {"/bin/tofu version": '{"terraform_version": "1.11.1"}'}
     return FakeRunner(answers | extra, {"gcloud", "tofu"})
 
