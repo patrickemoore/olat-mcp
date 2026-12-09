@@ -42,3 +42,12 @@ def test_region_is_optional() -> None:
 def test_missing_outputs() -> None:
     with pytest.raises(SetupError, match="no mcp_url, owner_code output"):
         deploy.outputs(json.dumps({"service_url": {"value": "u"}, "claude_connector_link": {}}))
+
+
+def test_failed_apply_is_retried_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("time.sleep", lambda _s: None)
+    runner = FakeRunner({"tofu -chdir=i apply": ["FAIL", ""]})
+    deploy.apply(runner, ["tofu", "-chdir=i", "apply"], {})
+    assert runner.streamed == ["tofu -chdir=i apply"] * 2
+    with pytest.raises(SetupError):
+        deploy.apply(FakeRunner({"tofu": "FAIL"}), ["tofu", "apply"], {})
