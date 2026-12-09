@@ -26,15 +26,19 @@ client such as Claude Desktop.
 
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/). On Windows:
    `powershell -c "irm https://astral.sh/uv/install.ps1 | iex"`.
-2. Install olat-mcp:
+2. Install olat-mcp with the sign-in helper:
    ```sh
-   uv tool install git+https://github.com/patrickemoore/olat-mcp
+   uv tool install "olat-mcp[login] @ git+https://github.com/patrickemoore/olat-mcp"
    ```
-3. Sign in once. A browser window opens on lms.uzh.ch; sign in with edu-ID as usual. The
-   session is saved in your operating system's credential store.
+3. Sign in once. A browser window (Edge or Chrome, whichever you have) opens on
+   lms.uzh.ch; sign in with edu-ID as usual. The session is saved in your operating
+   system's credential store.
    ```sh
    olat-mcp login
    ```
+   If neither browser is installed, run
+   `uv tool run --from "olat-mcp[login] @ git+https://github.com/patrickemoore/olat-mcp" playwright install chromium`
+   once and try again.
 4. Add the server to your MCP client. For Claude Desktop, open Settings, Developer, Edit
    Config, and add:
    ```json
@@ -46,7 +50,8 @@ client such as Claude Desktop.
    ```
 5. Restart the client and ask something like "what's new in my OLAT courses?".
 
-When OLAT signs you out, run `olat-mcp login` again.
+When OLAT signs you out, run `olat-mcp login` again. `olat-mcp logout` deletes the stored
+session.
 
 ### Run it in your own Google Cloud project
 
@@ -63,8 +68,14 @@ within Google Cloud's free tier for one user.
    tofu init
    tofu apply -var project_id=YOUR_PROJECT_ID
    ```
-3. Open the service URL that `tofu apply` prints, sign in to OLAT in your browser and hand
-   the session over as shown there.
+3. Sign in from your computer. This opens the browser as above, then stores the OLAT
+   session encrypted in your project's Firestore, using the Google credentials from step 2:
+   ```sh
+   uv tool install "olat-mcp[login,cloud] @ git+https://github.com/patrickemoore/olat-mcp"
+   olat-mcp login --project YOUR_PROJECT_ID
+   ```
+   Run this again whenever OLAT signs you out; `olat-mcp logout --project YOUR_PROJECT_ID`
+   deletes the session.
 4. Add the URL as a custom connector in your MCP client.
 
 To remove everything, run `tofu destroy -var project_id=YOUR_PROJECT_ID`.
@@ -114,6 +125,18 @@ your OLAT session. Locally the session cookie is kept in the operating system's 
 store via `keyring` (Windows Credential Manager, macOS Keychain, Secret Service on Linux);
 on Cloud Run it is stored encrypted in your own project and never logged. Your edu-ID password is never seen
 or stored.
+
+**Sign-in in your own browser, and only the OLAT session leaves it.** `olat-mcp login`
+opens Edge or Chrome (Playwright, falling back to its own Chromium) on lms.uzh.ch in a
+fresh, throw-away profile. You sign in with edu-ID there, MFA included; the program never
+sees your password or codes. Once OLAT shows a signed-in page, it copies out only the
+cookies for `lms.uzh.ch`, closes the browser, and with it discards every edu-ID cookie. It
+then checks that the session works from plain HTTP before storing it. Locally it goes to
+the keychain. With `--project` it is Fernet-encrypted and written to one Firestore document
+in your own Google Cloud project, using your own `gcloud` credentials; the key is in Secret
+Manager, readable only by you and your Cloud Run service. So the public service has no
+upload endpoint at all. Playwright and the Google libraries are optional extras (`login`,
+`cloud`), so the server image does not carry a browser driver.
 
 **WebDAV when available.** On the UZH network or VPN, OLAT's WebDAV endpoint is used for
 folder listings and downloads if you have set a WebDAV password. It is detected
@@ -179,7 +202,7 @@ What this means for the design:
 Requires [uv](https://docs.astral.sh/uv/) and Python 3.12 or newer.
 
 ```sh
-uv sync
+uv sync --all-extras
 uv run ruff check
 uv run ruff format --check
 uv run mypy
