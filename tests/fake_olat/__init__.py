@@ -7,6 +7,7 @@
 from fake_olat.data import (
     BASE,
     COURSE,
+    DOCUMENT,
     FINISHED_COURSE,
     FOLDER,
     FORUM,
@@ -20,12 +21,14 @@ from fake_olat.data import (
     SESSION_COOKIE,
     SHEET,
     TASK,
+    VOCAB,
 )
 from fake_olat.site import FakeOlat
 
 __all__ = [
     "BASE",
     "COURSE",
+    "DOCUMENT",
     "FINISHED_COURSE",
     "FOLDER",
     "FORUM",
@@ -39,5 +42,6 @@ __all__ = [
     "SESSION_COOKIE",
     "SHEET",
     "TASK",
+    "VOCAB",
     "FakeOlat",
 ]

@@ -21,7 +21,7 @@ Read-only. Early development. A personal project, not affiliated with UZH or fre
 ## What it does
 
 `list_courses`, `course_tree`, `read_node`, `list_folder`, `read_file` (the text of PDFs,
-slides, Word files and notebooks, in parts), `download_file`, `whats_new`,
+slides, Word and Excel files and notebooks, in folders or on their own in the menu), `download_file`, `whats_new`,
 `forum_threads`, `read_thread`, `deadlines` (upcoming task and test deadlines across your
 courses), `grades` (results and feedback), `changes` (what is new since a date) and
 `session_status`, plus `search` and `fetch`, the
