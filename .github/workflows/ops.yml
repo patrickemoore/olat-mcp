@@ -47,4 +47,8 @@ jobs:
         env:
           COMMAND: ${{ inputs.command }}
           PROJECT: ${{ inputs.project }}
-        run: bash -euo pipefail -c "$COMMAND"
+        # Logs of a public repository are public: blank out any Google access
+        # token the command prints.
+        run: |
+          set -o pipefail
+          bash -euo pipefail -c "$COMMAND" 2>&1 | sed -E 's/ya29\.[A-Za-z0-9._-]+/ya29.***/g'
