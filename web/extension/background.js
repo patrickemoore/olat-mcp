@@ -1,5 +1,5 @@
 /**
- * The extension's service worker. It connects the instance when the student clicks the
+ * The extension's service worker. It connects the Worker when the student clicks the
  * toolbar button, when OLAT shows a signed-in page, and right after the setup page pairs it.
  */
 

@@ -1,101 +1,95 @@
 # Setup without a terminal
 
-The command-line setup asks a student to use Cloud Shell, install uv and run a command on
-their own computer. That is fine for developers and a wall for everyone else. Two pieces
-replace it for the cloud setup; the CLI stays for anyone who prefers it.
+The default setup asks a student for nothing but clicks: a browser extension, Cloudflare's
+deploy button, one pasted address and Claude's connector dialog. Three pieces make it work,
+and none of them is a server I run.
 
-- **The setup page** (`web/setup/`, served by GitHub Pages at
-  [patrickemoore.github.io/olat-mcp](https://patrickemoore.github.io/olat-mcp/)). A static
-  page: no server of ours sees anything.
-- **The browser extension** (`web/extension/`, Chrome and Edge, Manifest V3). It signs the
-  instance in to OLAT whenever the student signs in to lms.uzh.ch.
+- **The Worker** (`ts/`), which every student deploys into their own Cloudflare account on
+  the free plan. `ts/wrangler.jsonc` declares the KV namespace `OLAT_MCP_KV` and a cron
+  trigger that keeps the OLAT session alive every 10 minutes.
+- **The setup page** (`web/setup/`, static files on GitHub Pages at
+  [patrickemoore.github.io/olat-mcp](https://patrickemoore.github.io/olat-mcp/)). It talks
+  only to the student's own Worker.
+- **The browser extension** (`web/extension/`, Chrome and Edge, Manifest V3). It hands the
+  Worker the student's OLAT session whenever they sign in to lms.uzh.ch.
 
-## How the page deploys
+## The steps
 
-The student signs in with Google in the page (Google Identity Services, token model, scope
-`cloud-platform`). The page then calls Google's REST APIs from the browser, which all allow
-cross-origin calls:
-
-1. Finds the newest project whose id starts with `olat-mcp-`, or creates one.
-2. Links billing: the only open billing account without asking, a choice if there are
-   several, or a link to create one (a card can only be entered in Google's console).
-3. Turns on the APIs OpenTofu and Cloud Build need, and creates the versioned state bucket.
-4. Creates `olat-mcp-setup`, a service account that may only write build logs.
-5. Starts one Cloud Build job that downloads the newest release's `infra/` folder and a
-   checksum-verified OpenTofu, and runs `tofu apply` with the student's token, exactly like
-   `olat-mcp setup` does. Page and CLI share the configuration and the state bucket, so
-   either can update an instance the other made.
-6. Reads the owner code from Secret Manager and shows **Add to Claude**, which calls
-   `POST /pair` and opens Claude's connector dialog with the browser already remembered.
-
-Running OpenTofu in Cloud Build, instead of re-creating each resource with API calls in
-JavaScript, keeps one definition of the infrastructure. The cost is one build of about three
-minutes, inside Cloud Build's free minutes.
+1. **Install the extension.** The page detects it by sending it a `hello` message.
+2. **Deploy.** The **Deploy to Cloudflare** button links to
+   `https://deploy.workers.cloudflare.com/?url=https://github.com/patrickemoore/olat-mcp/tree/main/ts`.
+   Cloudflare copies the `ts/` folder into a new repository in the student's GitHub account,
+   creates the KV namespace, builds and deploys the Worker, and shows its address,
+   `https://olat-mcp.<subdomain>.workers.dev`. A free Cloudflare account needs no card.
+3. **Paste the address.** The page accepts any `https://` origin, with or without `/mcp`, and
+   calls `POST /claim`. A fresh Worker has no owner code, so it generates one, keeps only its
+   SHA-256 hash in KV and returns it once (201); every later claim gets 409. The page shows
+   the code, keeps it in this tab's `sessionStorage` (so a reload after installing the
+   extension keeps it) and hands the address and code to the extension. If the Worker was
+   already claimed, the page asks for the saved code and checks it with `POST /pair`.
+4. **Add to Claude.** The button asks the Worker for a two-minute ticket (`POST /pair` with
+   the owner code) and opens `/remember?ticket=...`. That marks the browser as the owner's
+   with a sealed cookie and forwards to Claude's "Add custom connector" dialog, filled in
+   with the Worker's `/mcp` address, so the consent page only asks for a click on Connect.
+   The pre-filled dialog link (`claude.ai/customize/connectors?modal=add-custom-connector&connectorUrl=...`)
+   is not in Claude's public documentation and could change, so the page also shows the
+   address with the manual steps (Customize, Connectors, Add custom connector). ChatGPT
+   takes the same address with OAuth (Plugins, +, Add custom MCP server) and its sign-in
+   asks for the owner code on the Worker's consent page.
 
 ## How the extension connects
 
-The setup page hands the extension the instance's address and owner code through
+The setup page hands the extension the Worker's origin and owner code through
 `chrome.runtime.sendMessage`; the manifest's `externally_connectable` lets only the setup
-page do that. The extension then:
+page do that, and the extension accepts only a plain `https://` origin. The extension then:
 
 - reads the cookies of `lms.uzh.ch`, and only those (its only host permission), and posts
-  them to the instance's `POST /session` with the owner code;
+  them to the Worker's `POST /session` with the owner code as a bearer token;
 - does so again whenever a signed-in OLAT page finishes loading, at most every ten minutes,
   so signing in to OLAT as usual is all a student ever does after OLAT logs them out;
 - on a click on its button, connects, or opens lms.uzh.ch or the setup page if needed.
 
-The instance checks every pushed session with OLAT before saving it (422 otherwise), so a
-signed-out cookie never replaces a working one. `/session` and `/pair` answer CORS
-preflights from any origin: they authenticate only with the owner code as a bearer token,
-never with cookies, so a page without the code gets the same 401 as anyone else.
+The Worker's address is the student's choice, so the manifest cannot name it. The extension
+needs no permission for it: `/session`, `/pair` and `/claim` answer CORS for any origin and
+authenticate only with the owner code in a header, never with cookies, so a plain
+cross-origin `fetch` from the service worker works. Optional host permissions would add a
+browser prompt for every student and protect nothing more.
 
-The extension never sees the edu-ID password or edu-ID cookies, and has no permission for
-any other site. The session it sends is the one in the student's own browser, so clicking
-"Log out" in OLAT also ends the instance's session; closing the tab does not.
+The Worker checks every pushed session with OLAT before saving it (422 otherwise), so a
+signed-out cookie never replaces a working one. The extension never sees the edu-ID password
+or edu-ID cookies. The session it sends is the one in the student's own browser, so clicking
+"Log out" in OLAT also ends the Worker's session; closing the tab does not.
 
-## Clicks, before and after
+## Clicks
 
-Counted for a student who already has a Google account with billing and is signed in to
-Google, from nothing to "Claude can read OLAT". edu-ID typing is the same in both.
+Counted from nothing to "Claude can read OLAT", for a student already signed in to GitHub.
+edu-ID typing is the same in every setup.
 
-| Step | Command line | Page and extension |
-| --- | --- | --- |
-| Get started | Open Cloud Shell, Authorize, paste and run a command (4) | Open the page (1) |
-| Extension | - | Add to Chrome, confirm, reload the page (3) |
-| Google | - | Sign in, pick the account, Allow (3) |
-| Own computer | Open a terminal, install uv, copy and run the printed command (6+) | - |
-| Claude | Add, Connect (2) | Add to Claude, Add, Connect (3) |
-| **Total** | **12+ actions, two terminals** | **10 clicks, no terminal, nothing typed** |
-| After OLAT logs you out | Open a terminal, run the command again, sign in (3+) | Sign in to lms.uzh.ch (0 extra) |
+| Step | Actions |
+| --- | --- |
+| Extension | Add to Chrome, confirm, reload the page (3) |
+| Deploy | Deploy to Cloudflare, sign up or in, connect GitHub, Create and deploy (about 4) |
+| Connect | Paste the address, Connect (2) |
+| Claude | Add to Claude, Add, Connect (3) |
+| After OLAT logs you out | Sign in to lms.uzh.ch (0 extra) |
 
-Until Google verifies the app (below), its sign-in adds two clicks on the "Google hasn't
-verified this app" screen.
+The terminal setup on Google Cloud (`uvx olat-mcp setup`) needs Cloud Shell, a card for
+billing and a command on the student's own computer: 12 or more actions and two terminals.
 
-## Google OAuth verification
+## What was dropped
 
-`cloud-platform` is a *sensitive* scope (not *restricted*), so verification is free and
-needs no security assessment. Until it is verified, Google shows the unverified-app screen
-and caps the app at 100 users in total. Verification needs:
-
-- an OAuth consent screen in production with the app name, a support email, the homepage
-  (the setup page) and the privacy policy ([privacy.html](../web/setup/privacy.html), on
-  the same domain);
-- `patrickemoore.github.io` verified in Google Search Console by a project owner;
-- an unlisted YouTube video showing the consent flow and what the scope is used for, and a
-  sentence per scope on why a narrower one will not do (no narrower scope covers Cloud Run,
-  Firestore, Secret Manager, Cloud Build and billing budgets together);
-- up to about ten days of review.
-
-The OAuth client is a Web application with `https://patrickemoore.github.io` as its only
-JavaScript origin; its id goes in `web/setup/js/config.js`. It is not a secret. Calls made
-with a student's token count against the client project's quota, so that project has the
-APIs the page calls turned on.
+An earlier version of the page deployed to the student's Google Cloud project after a Google
+sign-in with the `cloud-platform` scope. Students objected to granting a stranger's app
+access to their Google Cloud billing, and the app would have needed Google's OAuth
+verification. The Cloudflare button needs no grant to any app of mine.
 
 ## Tests
 
 `web/` has its own checks in CI: Biome (lint and format, functions of at most 20 lines),
 TypeScript in `checkJs` strict mode, and `node --test` with 90% line, branch and function
-coverage. `tests/web/` then drives both pieces in a real headless Chromium with Playwright:
-the whole setup page against faked Google and GitHub APIs, the Add to Claude hand-off, and
-the extension loaded unpacked, paired by the page, posting only the lms.uzh.ch cookie and
-reconnecting by itself after an OLAT sign-in.
+coverage. `tests/web/` then drives both pieces in a real headless Chromium with Playwright
+against a fake Worker (`tests/web/fake_worker.py`): claiming a fresh Worker, a refused
+address, a Worker claimed before, the Add to Claude hand-off, a reload, and the extension
+loaded unpacked, paired by the page, posting only the lms.uzh.ch cookie and reconnecting by
+itself after an OLAT sign-in. The first test also checks that the page sends nothing to any
+host but itself and the Worker.

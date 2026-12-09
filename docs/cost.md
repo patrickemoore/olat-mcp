@@ -1,8 +1,30 @@
 # Cost
 
-For one student the cloud setup is expected to cost nothing. Each service it uses has a free
-allowance far above what one person's OLAT questions need. Figures are Google's published
-free tier as of December 2026; check the linked pages before relying on them.
+The default setup costs **USD 0**: each student's Worker runs on Cloudflare's Workers Free
+plan, which asks for no card and cannot bill. When a limit is reached, requests fail until
+the daily counter resets; nothing is charged. Figures are Cloudflare's published
+[Workers limits](https://developers.cloudflare.com/workers/platform/limits/) and
+[KV limits](https://developers.cloudflare.com/kv/platform/limits/) as of December 2026; check
+them before relying on them.
+
+| Limit (free plan) | Allowance | Use for one student |
+| --- | --- | --- |
+| Requests | 100,000 a day | 144 keep-alive runs a day plus a few hundred for questions |
+| CPU time | 10 ms per request | Parsing an OLAT page fits; a long PDF does not, so it is read a few pages per call |
+| Subrequests | 50 per request | Each OLAT page a tool fetches counts as one |
+| KV writes | 1,000 a day | Session pushes, OAuth clients and the "seen" dates, written only when they change |
+| KV reads | 100,000 a day | A few per request |
+| KV storage | 1 GB | A few KB |
+| Cron triggers | 5 per account | 1 (every 10 minutes) |
+
+I pay nothing either: the setup page is static files on GitHub Pages, and no request of a
+student's passes through anything of mine.
+
+## Advanced: Google Cloud
+
+For one student the Cloud Run setup (`uvx olat-mcp setup`) is also expected to cost nothing,
+but Google asks for a card. Each service it uses has a free allowance far above what one
+person's OLAT questions need. Figures are Google's published free tier as of December 2026.
 
 | Service | Setting | Free allowance | Use for one student, per month |
 | --- | --- | --- | --- |
@@ -16,7 +38,7 @@ free tier as of December 2026; check the linked pages before relying on them.
 
 Expected total: **USD 0**.
 
-## Hard spending limit
+### Hard spending limit
 
 Google Cloud has no built-in spending cap, so the deployment builds one (Google's documented
 pattern): a budget of 5 in your billing account's currency publishes every update to
@@ -42,7 +64,7 @@ Free allowances for Cloud Run and uptime checks are per billing account, so runn
 projects on the same account counts against them. If Google Cloud is not an option, the same
 container on a small VPS costs about EUR 6 a month.
 
-### Google Workspace accounts
+#### Google Workspace accounts
 
 If your Google account belongs to an organization (a Workspace domain rather than a personal
 Gmail account), its "domain restricted sharing" policy may refuse the grant that lets Cloud

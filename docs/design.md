@@ -2,8 +2,10 @@
 
 ## Components
 
-One Python package and one container image serve both setups. Only the transport and the
-place the session is kept differ.
+The Python package in `src/` is the reference implementation and serves the local and
+Google Cloud setups. A TypeScript port in `ts/` runs the same tools as each student's
+Cloudflare Worker, the default setup. Only the transport and the place the session is kept
+differ.
 
 ![Architecture](architecture.svg)
 
@@ -124,14 +126,39 @@ perfectly invisible to OLAT, though: opening a course node can count as a visit 
 learning-path courses, and opening a forum thread marks it as read, exactly as in the
 browser.
 
-**Your instance, your session.** Each student runs their own copy, locally over stdio or as
-their own Cloud Run service in their own Google Cloud project. Nobody operates a shared
-service, so no one else ever holds your OLAT session. An operator-run service was considered,
-including one inside a confidential-computing enclave, and dropped: it still means handing
-your session to someone else's service, which UZH's rules don't allow, and the enclave alone
-would cost about USD 48 a month.
+**Your instance, your session.** Each student runs their own copy: as a Worker in their own
+Cloudflare account, locally over stdio, or as their own Cloud Run service. Nobody operates a
+shared service, so no one else ever holds your OLAT session. UZH's rules and the edu-ID terms
+forbid handing your login to someone else, and an operator-run service would mean exactly
+that.
 
-**Cloud Run, scaled to zero.** A server that runs only while it answers a request fits a
+**Default hosting: the student's own Cloudflare Worker.** The default had to be free, need no
+card and no terminal, and keep me out of the data path. A Worker on Cloudflare's free plan
+meets all four: the student clicks "Deploy to Cloudflare", which copies `ts/` into their own
+GitHub account and deploys it with its KV namespace and a cron keep-alive, and the static
+setup page on GitHub Pages is all I host. These were considered and rejected:
+
+- *A router I run in front of students' own backends.* Whoever terminates TLS sees the
+  plaintext, so the router would see every session cookie and course page.
+- *A redirect from my domain to the student's server.* MCP clients drop the `Authorization`
+  header when they follow a redirect to another host, so the OAuth token never arrives.
+- *A trusted execution environment run by me*, so that even I could not read the sessions.
+  Confidential VMs cost about USD 16 to 44 a month, for one service that still holds every
+  student's session.
+- *Google Apps Script in the student's own Google account*: free and no card, but its web
+  apps answer with a 302 to a different host, and following that redirect turns Claude's POST
+  into a GET, so MCP requests never arrive.
+- *Deno Deploy, Val Town*: both are shutting down the free hosting this would need.
+- *Hugging Face Spaces*: private Spaces and the persistent storage a session needs require PRO.
+- *Google Cloud from a setup page* (Google sign-in with the `cloud-platform` scope): it
+  worked, but students objected to granting a stranger's app access to their billing, and
+  the app would have needed Google's OAuth verification. Cloud Run stays available through
+  the terminal command for those who want it.
+
+The free plan sets the limits: 10 ms of CPU per request (long PDFs are read a few pages per
+call), 100,000 requests and 1,000 KV writes a day (see [cost](cost.md)).
+
+**Cloud Run, scaled to zero (advanced setup).** A server that runs only while it answers a request fits a
 tool used a few times a day. With a maximum of one instance, a bug can't scale into a bill.
 Everything is deployed with OpenTofu from `infra/`, so the setup is reviewable and can be
 removed with one command. If lms.uzh.ch ever refuses Google Cloud's IP addresses, the same
@@ -141,7 +168,8 @@ container runs on a small VPS (about EUR 6 a month) instead.
 so the session cookie, the OAuth client registrations and the keys live in Firestore and
 Secret Manager; issued tokens are encrypted and self-contained, so nothing else is stored. Claude stays connected across cold starts.
 
-**Keep-alive instead of re-login.** OLAT ends idle sessions after a couple of hours. A Cloud
+**Keep-alive instead of re-login.** OLAT ends idle sessions after a couple of hours. On a
+Worker, a cron trigger touches the session every 10 minutes. On Cloud Run, a Cloud
 Monitoring uptime check sends one light authenticated request every 15 minutes from three
 regions, so a session lasts as long as OLAT allows. The service is public at the network
 level, so the `/keepalive` route checks the Google-signed OIDC token of the project's
@@ -156,7 +184,9 @@ check, which is free at this volume.
 **An owner code instead of a third-party sign-in.** Claude's custom connectors need OAuth.
 Instead of asking every student to register an OAuth app with GitHub or Google, the instance
 is its own small OAuth server (dynamic client registration, PKCE). Its sign-in page asks for
-an owner code: 32 random characters generated at deploy time and kept in Secret Manager.
+an owner code: on Cloud Run 32 random characters generated at deploy time and kept in Secret
+Manager; on a Worker generated by the first `POST /claim`, which the setup page makes right
+after the deploy, with only its hash kept in KV.
 Codes and tokens are Fernet-encrypted with keys derived from the session key, every
 authorization asks for the code again, and ten wrong codes lock the page for 15 minutes.
 This removed the slowest manual step of the setup and the need for a GitHub account.
@@ -174,7 +204,7 @@ waiting for billing; the redeploy takes about 30 seconds).
 
 **Remembering the owner's browser.** After `login --to` has saved the session, it asks the
 instance (with the owner code) for a two-minute ticket and opens `/remember?ticket=...` in
-the default browser. That sets a sealed, HttpOnly, SameSite=Lax cookie valid for 90 days and
+the default browser; the setup page's Add to Claude button does the same in a new tab. That sets a sealed, HttpOnly, SameSite=Lax cookie valid for 90 days and
 forwards to Claude's "Add custom connector" dialog, so the consent page shows only a Connect
 button. Lax keeps other sites from posting the consent form with the cookie, and the page
 still names the client and its redirect host. Any other browser is asked for the code.
@@ -189,6 +219,10 @@ the keychain. With `--to` it is sent once over HTTPS to your own instance, autho
 owner code, which encrypts it into Firestore; so your computer needs no Google credentials.
 Playwright and the Google libraries are optional extras (`login`, `cloud`), so the server
 image does not carry a browser driver.
+
+In the default setup the browser extension does the same from the student's everyday
+browser: once they are signed in to lms.uzh.ch, it posts only that site's cookies to their
+Worker's `/session` with the owner code (see [setup without a terminal](no-terminal.md)).
 
 **WebDAV when available.** On the UZH network or VPN, OLAT's WebDAV endpoint is faster for
 folder listings and downloads if you have set a WebDAV password. The local server detects it
@@ -205,9 +239,11 @@ courses forbid redistribution.
 for every CI check, including the end-to-end tests. The container image on GitHub Container
 Registry is what your own Cloud Run deployment pulls; it is not listed in the registry,
 because it needs your Google Cloud project to run. There is no shared server URL to list.
-This tool is not in Anthropic's Claude connector directory: the directory requires listed
-servers to call only endpoints their author owns or controls, and this one calls OLAT,
-which belongs to UZH.
+This tool is not in Anthropic's Claude connector directory, and can't be: the Software
+Directory Policy (3.F) requires listed servers to call only endpoints their author owns or
+controls, and this one calls OLAT, which belongs to UZH. ChatGPT likewise does not list
+unofficial third-party connectors. Students add their own Worker as a custom connector, by
+link.
 
 ## Roadmap
 
@@ -220,7 +256,9 @@ which belongs to UZH.
    connector. Done. WebDAV fast path still to do.
 5. Self-host kit: `olat-mcp setup` in Cloud Shell, pre-filled connector link, tested
    by a second student.
-6. Releases on GitHub Container Registry, PyPI and the MCP Registry.
+6. Default setup without a terminal: the TypeScript port as each student's Cloudflare
+   Worker, the deploy button, the setup page and the browser extension.
+7. Releases on GitHub Container Registry, PyPI and the MCP Registry.
 
 Open questions being measured along the way: OLAT's real idle timeout and absolute session
 lifetime at UZH, and whether lms.uzh.ch serves requests from Google Cloud's Zurich region.

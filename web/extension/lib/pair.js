@@ -1,4 +1,4 @@
-/** Pairing: the setup page hands the extension its instance's address and owner code. */
+/** Pairing: the setup page hands the extension its Worker's address and owner code. */
 
 import { instanceOrigin, MESSAGES } from "./connect.js";
 

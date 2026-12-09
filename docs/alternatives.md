@@ -42,19 +42,32 @@ takes a pasted bearer token, which suits Claude Code or VS Code. Claude's and Ch
 connectors sign in with OAuth, which olat-mcp provides. It also has the `search` and `fetch`
 tools ChatGPT's deep research needs.
 
-**It does not depend on your university.** You run your own copy with your own session.
+**It does not depend on your university.** You run your own copy with your own session, by
+default as a free Cloudflare Worker in your own account, set up with a few clicks.
 
 ## What it does not do
 
 - It is tied to lms.uzh.ch. Other OpenOlat sites may work but are not tested.
-- It cannot sign you in again by itself. When OLAT ends the session you run
-  `olat-mcp login` again. A built-in token would last up to a year.
+- It cannot sign you in again by itself. When OLAT or edu-ID ends the session you sign in
+  to lms.uzh.ch again, and the browser extension hands the new session to your Worker (or
+  you run `olat-mcp login`). A built-in token would last up to a year.
+- It is not in Claude's or ChatGPT's connector directory, and can't be: Claude's directory
+  requires servers to call only endpoints their author controls, and ChatGPT does not list
+  unofficial third-party connectors. You add your own Worker as a custom connector.
 - It reads HTML pages, so an OLAT update can break a tool until it is fixed here. The
   built-in server has a stable tool contract.
 - It is read-only. It does not hand in work or post in forums.
 
 Once UZH switches on OpenOlat's MCP server for students, use it for what it covers. olat-mcp
 stays useful for course content until the built-in server reads it too.
+
+## Where to host your copy
+
+The default is your own Cloudflare Worker on the free plan: no card, no terminal, and I host
+nothing. Your own Google Cloud project (Cloud Run, a card for billing, a terminal command) and
+your own computer (Claude Desktop only) remain as advanced options. Why not a shared server,
+a router, a confidential-computing enclave, Apps Script, Deno Deploy, Val Town or Hugging Face:
+see [design decisions](design.md#decisions).
 
 ## Other community servers
 

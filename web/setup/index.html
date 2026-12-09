@@ -4,8 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>olat-mcp setup</title>
-    <meta name="description" content="Set up your own olat-mcp for Claude or ChatGPT, no terminal needed." />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; connect-src https://accounts.google.com https://*.googleapis.com https://api.github.com https://*.run.app; frame-src https://accounts.google.com; style-src 'self' https://accounts.google.com/gsi/style; img-src 'self' data:" />
+    <meta name="description" content="Set up your own olat-mcp for Claude or ChatGPT on Cloudflare's free plan, no terminal needed." />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src https:; style-src 'self'; img-src 'self' data:; form-action 'none'; base-uri 'none'" />
     <link rel="stylesheet" href="style.css" />
     <script type="module" src="js/main.js"></script>
   </head>
@@ -14,64 +14,86 @@
       <h1>olat-mcp setup</h1>
       <p>
         This page sets up your own copy of <a href="https://github.com/patrickemoore/olat-mcp">olat-mcp</a>
-        in your Google Cloud account, so Claude or ChatGPT can read your OLAT courses. It takes
-        about five minutes and runs entirely in your browser.
+        as a small Cloudflare Worker in your own account, so Claude or ChatGPT can read your OLAT
+        courses. It takes about five minutes and costs nothing.
       </p>
       <p class="note">
-        You need a Google account with billing set up. Google asks for a card, but one student's
-        instance stays in the free tier, and a hard USD 5 limit switches it off before it costs more.
+        You need a free GitHub account and a free Cloudflare account; Cloudflare's free plan asks
+        for no card. This page runs in your browser and sends nothing to its author.
       </p>
 
-      <section>
-        <h2>1. Add the browser extension</h2>
+      <section aria-labelledby="step-extension">
+        <h2 id="step-extension">1. Add the browser extension</h2>
         <p id="extension-install">
-          It signs your instance in to OLAT whenever you sign in to lms.uzh.ch.
+          It signs your Worker in to OLAT whenever you sign in to lms.uzh.ch.
           <a id="chrome-store" href="https://github.com/patrickemoore/olat-mcp/tree/main/web/extension">Get it</a>,
           then reload this page.
         </p>
         <p id="extension-installed" hidden>Extension found.</p>
       </section>
 
-      <section>
-        <h2>2. Set up</h2>
-        <button id="start" type="button">Sign in with Google and set up</button>
-        <p id="error" class="error" role="alert" hidden></p>
-        <ol id="progress" hidden>
-          <li data-step="release">Find the latest release <span class="detail"></span></li>
-          <li data-step="project">Find or create your project <span class="detail"></span></li>
-          <li data-step="billing">Link billing <span class="detail"></span></li>
-          <li data-step="apis">Turn on Google Cloud APIs <span class="detail"></span></li>
-          <li data-step="bucket">Create storage for the deploy <span class="detail"></span></li>
-          <li data-step="builder">Prepare the deploy <span class="detail"></span></li>
-          <li data-step="deploy">Deploy (about 3 minutes) <a id="build-logs" href="https://console.cloud.google.com/cloud-build/builds" target="_blank" rel="noopener" hidden>log</a></li>
-          <li data-step="finish">Read your owner code <span class="detail"></span></li>
-        </ol>
-        <div id="billing-choose" class="prompt" hidden>
-          <label for="billing-select">Which billing account?</label>
-          <select id="billing-select"></select>
-          <button id="billing-continue" type="button">Continue</button>
-        </div>
-        <div id="billing-create" class="prompt" hidden>
+      <section aria-labelledby="step-deploy">
+        <h2 id="step-deploy">2. Deploy your Worker</h2>
+        <!-- Cloudflare copies the repository's ts/ folder into a new repository in your GitHub
+             account, creates its KV storage and deploys it to your Cloudflare account. -->
+        <p>
+          <a id="deploy" class="button" href="https://deploy.workers.cloudflare.com/?url=https://github.com/patrickemoore/olat-mcp/tree/main/ts" target="_blank" rel="noopener">Deploy to Cloudflare</a>
+        </p>
+        <p>
+          Sign in to Cloudflare (or sign up), connect your GitHub account when asked, and click
+          <b>Create and deploy</b>. When it is done, Cloudflare shows your Worker's address,
+          ending in <code>workers.dev</code>. Copy it.
+        </p>
+      </section>
+
+      <section aria-labelledby="step-connect">
+        <h2 id="step-connect">3. Connect it</h2>
+        <form id="worker-form" novalidate>
+          <label for="worker-url">Your Worker's address</label>
+          <input id="worker-url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://olat-mcp.your-name.workers.dev" required />
+          <button id="connect" type="submit">Connect</button>
+        </form>
+        <form id="code-form" class="prompt" novalidate hidden>
           <p>
-            You have no billing account yet.
-            <a href="https://console.cloud.google.com/billing/create" target="_blank" rel="noopener">Create one</a>
-            (Google asks for a card), then come back here.
+            This Worker already has an owner code. If you set it up before, paste the code you
+            saved. If you never saw one, someone else claimed it first: delete the Worker in
+            Cloudflare and deploy again.
           </p>
-          <button id="billing-retry" type="button">I have created it</button>
+          <label for="code-input">Owner code</label>
+          <input id="code-input" type="password" autocomplete="off" spellcheck="false" required />
+          <button type="submit">Use this code</button>
+        </form>
+        <p id="error" class="error" role="alert" hidden></p>
+        <div id="claimed" hidden>
+          <p>
+            Your owner code: <code id="owner-code"></code>
+          </p>
+          <p class="note">
+            Save it in your password manager. ChatGPT and other browsers ask for it, and this page
+            cannot show it again once you close the tab. Anyone with it can use your Worker.
+          </p>
+          <p id="extension-status" role="status"></p>
         </div>
       </section>
 
-      <section id="done" hidden>
-        <h2>3. Connect</h2>
+      <section id="done" aria-labelledby="step-claude" hidden>
+        <h2 id="step-claude">4. Add it to Claude or ChatGPT</h2>
         <p><button id="claude" type="button">Add to Claude</button> Then click Add, and Connect.</p>
-        <p id="extension-status"></p>
+        <p>
+          Or add it by hand: in Claude, open <b>Customize</b>, <b>Connectors</b>,
+          <b>Add custom connector</b>, and paste this address:
+        </p>
+        <p><code id="mcp-url"></code> <button id="copy" type="button">Copy</button></p>
         <details>
-          <summary>ChatGPT or another client</summary>
-          <p>Server URL: <code id="mcp-url"></code></p>
-          <p>Owner code (keep it private): <code id="owner-code"></code></p>
-          <p>Steps for ChatGPT: <a href="https://github.com/patrickemoore/olat-mcp/blob/main/docs/chatgpt.md">docs/chatgpt.md</a>.</p>
+          <summary>ChatGPT</summary>
+          <p>
+            On chatgpt.com, open <b>Plugins</b>, press <b>+</b> and choose <b>Add custom MCP
+            server</b>. Name it OLAT, paste the address above, choose <b>OAuth</b> and leave the
+            client fields empty. Your Worker then asks for the owner code. Custom servers need a
+            paid ChatGPT plan. More: <a href="https://github.com/patrickemoore/olat-mcp/blob/main/docs/chatgpt.md">docs/chatgpt.md</a>.
+          </p>
         </details>
-        <p class="note">Come back to this page any time to update your instance.</p>
+        <p>Then ask "list my OLAT courses".</p>
       </section>
     </main>
     <footer>

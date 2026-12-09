@@ -2,25 +2,22 @@
 
 [![CI](https://github.com/patrickemoore/olat-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/patrickemoore/olat-mcp/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Python](https://img.shields.io/badge/python-3.12%20%7C%203.13-blue)](pyproject.toml)
 
 An [MCP](https://modelcontextprotocol.io) server for OLAT, the learning platform of the
-University of Zurich ([lms.uzh.ch](https://lms.uzh.ch)). It lets Claude, ChatGPT or another MCP client
-read your courses, folders, pages and forums, download files and tell you what's new.
+University of Zurich ([lms.uzh.ch](https://lms.uzh.ch)). It lets Claude, ChatGPT or another
+MCP client read your courses, folders, pages and forums and tell you what's new.
 
-It runs on your own computer, or as your own small service on Google Cloud so it also works
-from your phone. There is no shared server: every student runs their own copy with their own
-OLAT session. For one student it costs nothing.
+Every student runs their own copy with their own OLAT session, by default as a free
+Cloudflare Worker in their own account. There is no shared server, and I host nothing but
+the setup page.
 
 <!-- mcp-name: io.github.patrickemoore/olat-mcp -->
 
 Read-only. Early development. A personal project, not affiliated with UZH or frentix.
 
-![Architecture: MCP clients talk to olat-mcp on your computer or on Cloud Run, which reads lms.uzh.ch](docs/architecture.svg)
+![Architecture: MCP clients talk to your own olat-mcp, which reads lms.uzh.ch](docs/architecture.svg)
 
 ## What it does
-
-Every tool is read-only.
 
 | Tool | What it returns |
 | --- | --- |
@@ -40,89 +37,62 @@ Every tool is read-only.
 | `search`, `fetch` | Find pages, files and threads by words, and read one in full (used by ChatGPT's deep research) |
 
 Courses can be named by key or by part of the title ("ATAI"). Every result links back to the
-OLAT page. When the session runs out, the tools say to run `olat-mcp login`.
-
-OLAT's REST API is closed to students, so olat-mcp uses the normal web pages with your session
-cookie, like a browser would. It only fetches stable links, one request at a time.
+OLAT page. OLAT's REST API is closed to students, so olat-mcp reads the normal web pages with
+your session cookie, like a browser would, one request at a time.
 
 ## Setup
 
-You need a UZH edu-ID. The terminal setups also need
-[uv](https://docs.astral.sh/uv/getting-started/installation/)
-(on Windows: `powershell -c "irm https://astral.sh/uv/install.ps1 | iex"`).
+About five minutes and five clicks, no terminal, no card. You need a UZH edu-ID, a free
+[GitHub](https://github.com/signup) account and a free [Cloudflare](https://dash.cloudflare.com/sign-up)
+account.
 
-### On your computer
+1. Open the [setup page](https://patrickemoore.github.io/olat-mcp/) and add its browser
+   extension (Chrome or Edge).
+2. Click **Deploy to Cloudflare**, connect GitHub when asked, and click **Create and deploy**.
+3. Paste your Worker's address (`https://olat-mcp.<you>.workers.dev`) into the page. It shows
+   your owner code, the key to your Worker; save it in your password manager.
+4. Click **Add to Claude**, then Add and Connect. For ChatGPT, see [docs/chatgpt.md](docs/chatgpt.md).
 
-1. Install it:
-   ```sh
-   uv tool install "olat-mcp[login]"
-   ```
-2. Sign in. Edge or Chrome opens on lms.uzh.ch; sign in with edu-ID as usual.
-   ```sh
-   olat-mcp login
-   ```
-3. In Claude Desktop, open Settings, Developer, Edit Config and add:
-   ```json
-   { "mcpServers": { "olat": { "command": "olat-mcp", "args": ["serve"] } } }
-   ```
-4. Restart Claude Desktop.
+From then on, signing in to lms.uzh.ch as usual is all you do: the extension hands the new
+session to your Worker. How it works: [docs/no-terminal.md](docs/no-terminal.md).
 
-When OLAT signs you out, run `olat-mcp login` again.
+### Advanced: Google Cloud or your own computer
 
-### Without a terminal (preview)
-
-Open the [setup page](https://patrickemoore.github.io/olat-mcp/), add its browser extension,
-sign in with Google and click Add to Claude. It creates the same Google Cloud instance as the
-steps below, and the extension signs it in to OLAT whenever you sign in to lms.uzh.ch. How it
-works and what is still pending: [docs/no-terminal.md](docs/no-terminal.md).
-
-### On Google Cloud (works with your computer off)
-
-You need a Google account with billing set up. Google asks for a card even for the free tier.
-
-1. Open [Cloud Shell](https://shell.cloud.google.com/?show=terminal) (click Authorize if it
-   asks) and paste this. It creates a project, links billing and deploys with a hard
-   spending limit:
-   ```sh
-   uvx olat-mcp setup
-   ```
-2. It ends by printing one command. Copy it into a terminal on your own computer (it needs
-   uv, see above) and run it. Sign in with edu-ID in the window that opens.
-3. Your browser then opens Claude's "Add custom connector" dialog. Click Add, then Connect.
-
-The printed command carries your owner code, the key to your instance, so keep it private;
-nothing needs typing. In another browser, or in ChatGPT (see [docs/chatgpt.md](docs/chatgpt.md)),
-you are asked for the owner code, which setup also prints. When OLAT signs you out, run the
-command again. To remove everything, delete the Google Cloud project.
+If you are comfortable with a terminal: `uvx olat-mcp setup` in
+[Cloud Shell](https://shell.cloud.google.com/?show=terminal) deploys the same server to
+Cloud Run in your own Google Cloud project (Google asks for a card; a USD 5 cap switches it
+off). To run it locally for Claude Desktop instead, `uv tool install "olat-mcp[login]"`,
+`olat-mcp login`, and add `{"command": "olat-mcp", "args": ["serve"]}` under `mcpServers`.
+Details: [docs/development.md](docs/development.md).
 
 ### Check that it works
 
 Ask Claude "list my OLAT courses". You should see the courses from your OLAT start page, each
-with a link. If it says the session has expired, sign in again.
+with a link. If it says the session has expired, sign in to lms.uzh.ch again.
 
-## Security and UZH rules
+## Security
 
-- Your edu-ID password and MFA codes are typed only into the edu-ID page in your browser.
-  olat-mcp keeps only the lms.uzh.ch session cookie.
-- On your computer the cookie is in the OS keychain. On Google Cloud it is encrypted in your
-  own project, and only someone with your owner code can use your instance.
-- Course files and pages are not stored in the cloud.
-- Nothing is written to OLAT, and requests are rate-limited.
+- Your edu-ID password and MFA codes are typed only into the edu-ID page. The extension sends
+  only the lms.uzh.ch session cookie, never edu-ID's.
+- I host nothing; each student's Worker holds their own session, encrypted with a key
+  generated inside their Worker. Only someone with your owner code can use it.
+- Course files and pages are not stored. Nothing is written to OLAT, and requests are paced.
 - Running your own copy keeps you within UZH's IT rules and the edu-ID terms, which forbid
   handing your login to someone else. This is my reading of them, not UZH's.
 
-Details: [security and UZH rules](docs/security.md), [cost](docs/cost.md),
-[design decisions](docs/design.md), [development and live verification](docs/development.md),
-[alternatives and why this exists](docs/alternatives.md),
-[setup without a terminal](docs/no-terminal.md).
+## Limits
 
-## Disclaimer
+- The session ends when OLAT or edu-ID ends it; then sign in to lms.uzh.ch again.
+- On Cloudflare's free plan, long PDFs are read a few pages per call.
+- It is not in Claude's connector directory, and can't be: the directory requires servers to
+  call only endpoints their author controls, and OLAT belongs to UZH. You add it by link.
+- It reads HTML pages, so an OLAT update can break a tool until it is fixed here.
 
-Unofficial. Not affiliated with or endorsed by UZH or frentix/OpenOlat; their names and
-trademarks belong to their owners. Provided as is, with no warranty. You are responsible for
-following UZH's rules and the edu-ID terms. Nothing here is legal advice. See
-[docs/disclaimer.md](docs/disclaimer.md).
+More: [security](docs/security.md), [cost](docs/cost.md), [design](docs/design.md),
+[alternatives](docs/alternatives.md), [development](docs/development.md).
 
-## License
+## Disclaimer and license
 
-Apache License 2.0. See [LICENSE](LICENSE).
+Unofficial; not affiliated with or endorsed by UZH or frentix/OpenOlat. Provided as is, with no
+warranty, and not legal advice ([docs/disclaimer.md](docs/disclaimer.md)). Apache License 2.0,
+see [LICENSE](LICENSE).

@@ -1,4 +1,4 @@
-/** The page's progress list and prompts: the ``Ui`` that ``setUp`` reports to. */
+/** Small helpers for the page's elements. */
 
 /** @param {string} id */
 export function element(id) {
@@ -10,47 +10,46 @@ export function element(id) {
 }
 
 /**
- * Show ``node`` and resolve when ``button`` is clicked, then hide ``node`` again.
- * @param {HTMLElement} node
- * @param {HTMLElement} button
- * @returns {Promise<void>}
+ * The trimmed value of the input ``id``.
+ * @param {string} id
  */
-function until(node, button) {
-  node.hidden = false;
-  return new Promise((resolve) => {
-    button.addEventListener(
-      "click",
-      () => {
-        node.hidden = true;
-        resolve();
-      },
-      { once: true },
-    );
-  });
+export function value(id) {
+  return /** @type {HTMLInputElement} */ (element(id)).value.trim();
 }
 
-/** @type {import("./flow.js").Ui} */
-export const view = {
-  step(step, state, detail = "") {
-    const item = document.querySelector(`[data-step="${step}"]`);
-    item?.setAttribute("data-state", state);
-    const note = item?.querySelector(".detail");
-    if (note) {
-      note.textContent = detail;
-    }
-  },
-  async chooseAccount(accounts) {
-    const select = /** @type {HTMLSelectElement} */ (element("billing-select"));
-    select.replaceChildren(...accounts.map((a) => new Option(a.displayName, a.name)));
-    await until(element("billing-choose"), element("billing-continue"));
-    return select.value;
-  },
-  needBillingAccount() {
-    return until(element("billing-create"), element("billing-retry"));
-  },
-  buildLogs(url) {
-    const logs = /** @type {HTMLAnchorElement} */ (element("build-logs"));
-    logs.href = url;
-    logs.hidden = !url;
-  },
-};
+/**
+ * Show or hide the element ``id``.
+ * @param {string} id
+ * @param {boolean} visible
+ */
+export function show(id, visible) {
+  element(id).hidden = !visible;
+}
+
+/**
+ * Show ``error``'s message in the page's alert, or clear it.
+ * @param {unknown} [error]
+ */
+export function showError(error) {
+  const alert = element("error");
+  alert.textContent = error instanceof Error ? error.message : String(error ?? "");
+  alert.hidden = error === undefined;
+}
+
+/**
+ * Run ``action`` while the form's submit button is disabled; show what it throws.
+ * @param {HTMLFormElement} form
+ * @param {() => Promise<void>} action
+ */
+export async function busy(form, action) {
+  const button = form.querySelector("button");
+  button?.setAttribute("disabled", "");
+  showError();
+  try {
+    await action();
+  } catch (error) {
+    showError(error);
+  } finally {
+    button?.removeAttribute("disabled");
+  }
+}

@@ -1,4 +1,4 @@
-"""The browser extension, loaded unpacked in Chromium, paired by the setup page."""
+"""The browser extension, loaded unpacked in Chromium, paired by the setup page with a Worker."""
 
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from fake_cloud import INSTANCE, SETUP_PAGE, FakeCloud
-from fake_extension import Instance, with_extension_id
+
+from web.fake_worker import OWNER, SETUP_PAGE, WORKER, FakeWorker, site, with_extension_id
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -33,13 +33,11 @@ EDU_ID: SetCookieParam = {
     "path": "/",
     "secure": True,
 }
-PAIR = f"async () => (await import('./js/extension.js')).pairExtension('{INSTANCE}', 'code-1')"
 
 
 @pytest.fixture
-async def setup_tab(cloud: FakeCloud) -> AsyncIterator[tuple[Page, Instance]]:
+async def setup_tab(worker: FakeWorker) -> AsyncIterator[Page]:
     """The setup page in a browser with the extension and an OLAT session cookie."""
-    instance = Instance()
     async with playwright_api.async_playwright() as p:
         # Chromium's new headless mode loads extensions; the default headless shell does not.
         context = await p.chromium.launch_persistent_context(
@@ -48,39 +46,48 @@ async def setup_tab(cloud: FakeCloud) -> AsyncIterator[tuple[Page, Instance]]:
             executable_path=os.environ.get("OLAT_MCP_CHROMIUM"),
             args=[f"--disable-extensions-except={EXTENSION}", f"--load-extension={EXTENSION}"],
         )
-        await context.route(f"{SETUP_PAGE}**", cloud.site)
+        await context.route(f"{SETUP_PAGE}**", site)
         await with_extension_id(context)
-        await context.route(f"{INSTANCE}/session", instance.session)
+        await context.route(f"{WORKER}/**", worker.route)
         await context.add_cookies([OLAT, EDU_ID])
         page = await context.new_page()
         await page.goto(SETUP_PAGE)
-        yield page, instance
+        yield page
         await context.close()
 
 
-@pytest.mark.browser
-async def test_pairing_connects_with_only_the_olat_cookie(setup_tab: tuple[Page, Instance]) -> None:
-    page, instance = setup_tab
-    assert await page.locator("#extension-installed").is_visible()
-    answer = await page.evaluate(PAIR)
-    assert answer["connected"] is True
-    assert [c["name"] for c in instance.pushed[0]["cookies"]] == ["JSESSIONID"]
-    assert "edu-id-secret" not in json.dumps(instance.pushed)
+async def pair(page: Page) -> str:
+    """Connect the Worker in the page; return what the page says about the extension."""
+    await page.fill("#worker-url", WORKER)
+    await page.click("#connect")
+    status = page.locator("#extension-status")
+    await status.filter(has_not_text="Connecting").wait_for()
+    return await status.text_content() or ""
 
 
 @pytest.mark.browser
-async def test_olat_sign_in_reconnects_by_itself(setup_tab: tuple[Page, Instance]) -> None:
-    page, instance = setup_tab
-    await page.context.clear_cookies()
-    answer = await page.evaluate(PAIR)
-    assert answer["connected"] is False
-    assert "Sign in to lms.uzh.ch" in answer["message"]
-    await page.context.add_cookies([OLAT])
-    await page.context.route("https://lms.uzh.ch/**", lambda r: r.fulfill(body="<p>OLAT</p>"))
-    olat = await page.context.new_page()
+async def test_pairing_pushes_only_the_olat_cookie(setup_tab: Page, worker: FakeWorker) -> None:
+    assert await setup_tab.locator("#extension-installed").is_visible()
+    assert "Connected" in await pair(setup_tab)
+    assert [c["name"] for c in worker.pushed[0]["cookies"]] == ["JSESSIONID"]
+    assert "edu-id-secret" not in json.dumps(worker.pushed)
+    stored = await setup_tab.context.service_workers[0].evaluate(
+        "async () => (await chrome.storage.local.get('pairing')).pairing"
+    )
+    assert stored == {"instance": WORKER, "code": OWNER}
+
+
+@pytest.mark.browser
+async def test_olat_sign_in_reconnects_by_itself(setup_tab: Page, worker: FakeWorker) -> None:
+    await setup_tab.context.clear_cookies()
+    assert "Sign in to lms.uzh.ch" in await pair(setup_tab)
+    assert worker.pushed == []
+    await setup_tab.context.add_cookies([OLAT])
+    await setup_tab.context.route("https://lms.uzh.ch/**", lambda r: r.fulfill(body="<p>OLAT</p>"))
+    olat = await setup_tab.context.new_page()
     await olat.goto("https://lms.uzh.ch/auth/MyCoursesSite/0")
     for _ in range(20):
-        if instance.pushed:
+        if worker.pushed:
             break
         await olat.wait_for_timeout(100)
-    assert instance.pushed[0]["cookies"][0]["value"] == "olat"
+    assert worker.pushed[0]["cookies"][0]["value"] == "olat"

@@ -1,56 +1,87 @@
-"""The setup page from sign-in to the Claude link, in a real browser against faked APIs."""
+"""The setup page from the Worker address to the Claude link, in a real browser."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
 import pytest
-from fake_cloud import INSTANCE, OWNER, SETUP_PAGE
+
+from web.fake_worker import OWNER, SETUP_PAGE, TICKET, WORKER, FakeWorker
 
 if TYPE_CHECKING:
-    from fake_cloud import FakeCloud
     from playwright.async_api import Page
 
-STEPS = ["release", "project", "billing", "apis", "bucket", "builder", "deploy", "finish"]
+DEPLOY = "https://deploy.workers.cloudflare.com/?url=https://github.com/patrickemoore/olat-mcp/tree/main/ts"
 
 
-async def run_setup(page: Page) -> None:
-    """Open the page, sign in and pick the second billing account."""
+async def connect(page: Page, address: str = "olat-mcp.student.workers.dev/mcp") -> list[str]:
+    """Open the page, paste the Worker's address and submit; return the page's errors."""
     errors: list[str] = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     await page.goto(SETUP_PAGE)
-    await page.click("#start")
-    await page.wait_for_selector("#billing-choose:not([hidden])")
-    await page.select_option("#billing-select", "billingAccounts/BBB")
-    await page.click("#billing-continue")
-    await page.wait_for_selector("#done:not([hidden])", timeout=15_000)
+    await page.fill("#worker-url", address)
+    await page.click("#connect")
+    return errors
+
+
+@pytest.mark.browser
+async def test_fresh_worker_is_claimed(
+    page: Page, worker: FakeWorker, elsewhere: list[str]
+) -> None:
+    assert await page.goto(SETUP_PAGE)
+    assert await page.get_attribute("#deploy", "href") == DEPLOY
+    errors = await connect(page)
+    await page.wait_for_selector("#done:not([hidden])")
+    assert await page.text_content("#owner-code") == OWNER
+    assert await page.text_content("#mcp-url") == f"{WORKER}/mcp"
+    assert "not installed" in (await page.text_content("#extension-status") or "")
+    assert worker.calls == [("POST", "/claim")]
+    assert elsewhere == []
     assert errors == []
 
 
 @pytest.mark.browser
-async def test_first_time_setup(page: Page, cloud: FakeCloud) -> None:
-    await run_setup(page)
-    for step in STEPS:
-        assert await page.get_attribute(f'[data-step="{step}"]', "data-state") == "done"
-    assert await page.text_content("#mcp-url") == f"{INSTANCE}/mcp"
+async def test_a_bad_address_is_refused_before_any_request(page: Page, worker: FakeWorker) -> None:
+    await connect(page, "http://olat-mcp.student.workers.dev")
+    await page.wait_for_selector("#error:not([hidden])")
+    assert "not a Worker address" in (await page.text_content("#error") or "")
+    assert worker.calls == []
+    assert await page.is_hidden("#done")
+
+
+@pytest.mark.browser
+async def test_a_claimed_worker_asks_for_the_saved_code(page: Page, worker: FakeWorker) -> None:
+    worker.claimed = True
+    await connect(page)
+    await page.wait_for_selector("#code-form:not([hidden])")
+    await page.fill("#code-input", "a-wrong-guess")
+    await page.click("#code-form button")
+    await page.wait_for_selector("#error:not([hidden])")
+    assert "did not accept" in (await page.text_content("#error") or "")
+    await page.fill("#code-input", f" {OWNER} ")
+    await page.click("#code-form button")
+    await page.wait_for_selector("#done:not([hidden])")
+    assert await page.is_hidden("#error")
     assert await page.text_content("#owner-code") == OWNER
-    assert "Not installed" in (await page.text_content("#extension-status") or "")
-    linked = [body for method, url, body in cloud.calls if method == "PUT" and "billing" in url]
-    assert linked == [{"billingAccountName": "billingAccounts/BBB"}]
 
 
 @pytest.mark.browser
 async def test_add_to_claude_pairs_this_browser(page: Page) -> None:
-    await run_setup(page)
+    await connect(page)
+    await page.wait_for_selector("#done:not([hidden])")
     async with page.context.expect_page() as popup:
         await page.click("#claude")
     tab = await popup.value
-    await tab.wait_for_url(f"{INSTANCE}/remember?ticket=t")
+    await tab.wait_for_url(TICKET)
 
 
 @pytest.mark.browser
-async def test_reload_keeps_the_result(page: Page) -> None:
-    await run_setup(page)
+async def test_reload_keeps_the_code_without_claiming_again(page: Page, worker: FakeWorker) -> None:
+    await connect(page)
+    await page.wait_for_selector("#done:not([hidden])")
     await page.reload()
     await page.wait_for_selector("#done:not([hidden])")
     assert await page.text_content("#owner-code") == OWNER
+    await page.click("#connect")
+    await page.wait_for_selector("#done:not([hidden])")
+    assert worker.calls == [("POST", "/claim")]

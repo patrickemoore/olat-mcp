@@ -12,7 +12,7 @@ function setup(state) {
   return { fake, pair };
 }
 
-test("a pairing is stored as the instance's origin", async () => {
+test("a pairing is stored as the Worker's origin", async () => {
   const { fake, pair } = setup("connected");
   const reply = await pair({ type: "pair", instance: "https://i.test/", code: "c" });
   assert.deepEqual(reply, { installed: true, connected: true, message: "connected" });

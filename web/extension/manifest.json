@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "olat-mcp",
-  "version": "0.1.0",
-  "description": "Signs your own olat-mcp instance in to OLAT whenever you sign in to lms.uzh.ch. Unofficial.",
+  "version": "0.2.0",
+  "description": "Keeps your own olat-mcp Worker signed in to OLAT: whenever you sign in to lms.uzh.ch, it sends that session to your Worker. Unofficial.",
   "homepage_url": "https://github.com/patrickemoore/olat-mcp",
   "minimum_chrome_version": "116",
   "permissions": ["cookies", "storage"],
