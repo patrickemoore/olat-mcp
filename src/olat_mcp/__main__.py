@@ -6,7 +6,7 @@ import argparse
 import sys
 
 from olat_mcp import __version__
-from olat_mcp.cli import login
+from olat_mcp.cli import login, serve
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -24,10 +24,13 @@ def _parser() -> argparse.ArgumentParser:
     )
     sign_out = commands.add_parser("logout", help="delete the stored OLAT session")
     sign_out.add_argument("--project", help=project_help)
+    serve.add_parser(commands)
     return parser
 
 
 def _run(args: argparse.Namespace) -> int:
+    if args.command == "serve":
+        return serve.run(args)
     if args.command == "login":
         return login.login(args.project, args.timeout)
     return login.logout(args.project)

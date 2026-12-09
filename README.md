@@ -41,8 +41,8 @@ Version 1 is read-only. These are the tools an MCP client gets:
 | `course_tree` | A course's menu as a tree of nodes with ids, titles and types |
 | `read_node` | The text of a page, info or news node, as Markdown |
 | `list_folder` | Files and subfolders in a folder node, with size, type and dates |
-| `download_file` | Saves a file locally; in the cloud, returns extracted text or a link instead |
-| `whats_new` | New files, forum posts and news since the last check |
+| `download_file` | Saves a file to `~/Downloads/OLAT`; only offered when it runs on your computer |
+| `whats_new` | New files, forum posts and news from your subscriptions, optionally since a time |
 | `forum_threads`, `read_thread` | Forum thread lists and posts |
 
 Courses can be named by key or by a rough title ("ATAI"). Every result includes a link back
@@ -310,12 +310,17 @@ Firestore and Secret Manager. Claude stays connected across cold starts.
 
 **Keep-alive instead of re-login.** OLAT ends idle sessions after a couple of hours. A Cloud
 Scheduler job sends one light authenticated request every 15 minutes, so a session lasts as
-long as OLAT allows. There is deliberately no automatic re-login on the server, since that
+long as OLAT allows. The service is public at the network level, so the `/keepalive` route
+checks the scheduler's Google-signed OIDC token (signature, audience and service account)
+itself, and answers 503 once the OLAT session is gone. There is deliberately no automatic re-login on the server, since that
 would mean storing edu-ID credentials.
 
 **GitHub sign-in for the connector.** Claude's custom connectors use OAuth. FastMCP's GitHub
 provider gives that for free, and an allowlist of exactly one GitHub login means only you can
-use your instance, even if someone finds its URL.
+use your instance, even if someone finds its URL. The check sits in the token verifier, which
+runs on every request, so any other account gets HTTP 401 before a tool is even listed. The
+OAuth state is Fernet-encrypted in Firestore, and the token-signing and storage keys are
+derived from the one session key with HKDF, so the deployment needs no extra secrets.
 
 **Sign-in in your own browser, and only the OLAT session leaves it.** `olat-mcp login`
 opens Edge or Chrome (Playwright, falling back to its own Chromium) on lms.uzh.ch in a
