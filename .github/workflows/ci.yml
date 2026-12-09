@@ -37,6 +37,9 @@ jobs:
         run: uv run ruff format --check --diff
       - name: Mypy
         run: uv run mypy
+      - name: Shell scripts
+        # shellcheck is preinstalled on ubuntu-latest.
+        run: shellcheck scripts/*.sh
       - name: File and function length
         run: uv run python scripts/check_size.py
       - name: Dead code
@@ -51,13 +54,20 @@ jobs:
           ./mcp-publisher validate
 
   test:
-    name: Tests (Python ${{ matrix.python }})
-    runs-on: ubuntu-latest
+    name: Tests (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
+        # Students run setup and login on all three; the newest Python is enough off Linux.
+        os: [ubuntu-latest]
         python: ["3.12", "3.13"]
+        include:
+          - os: macos-latest
+            python: "3.13"
+          - os: windows-latest
+            python: "3.13"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -67,6 +77,12 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: uv sync --all-extras
       - run: uv run pytest --cov --cov-report=term-missing
+      - name: Smoke-test the CLI and the OpenTofu download on this OS
+        shell: bash
+        run: |
+          uv run olat-mcp setup --help
+          uv run olat-mcp login --help
+          uv run python -I scripts/smoke_tofu.py
 
   history:
     name: Commit history

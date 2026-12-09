@@ -13,10 +13,8 @@ BASE = "https://olat-mcp-abc.a.run.app"
 SCHEDULER = "keepalive@project.iam.gserviceaccount.com"
 ENV = {
     "OLAT_MCP_BASE_URL": BASE + "/",
-    "OLAT_MCP_GITHUB_CLIENT_ID": "Ov23liexample",
-    "OLAT_MCP_GITHUB_CLIENT_SECRET": "github-secret",
-    "OLAT_MCP_ALLOWED_GITHUB_LOGIN": "Student",
-    "OLAT_MCP_SESSION_KEY": "a-long-random-deployment-secret",
+    "OLAT_MCP_OWNER_CODE": "owner-code-that-is-long-enough",
+    "OLAT_MCP_SESSION_KEY": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
     "OLAT_MCP_KEEPALIVE_SERVICE_ACCOUNT": SCHEDULER,
     "GOOGLE_CLOUD_PROJECT": "my-project",
 }
