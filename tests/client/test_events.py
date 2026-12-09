@@ -1,7 +1,7 @@
 import pytest
 
-from olat_mcp.olat.errors import ReadOnlyViolationError
-from olat_mcp.olat.events import (
+from olat_mcp.client.errors import ReadOnlyViolationError
+from olat_mcp.client.events import (
     ComponentEvent,
     FormEvent,
     assert_read_only,

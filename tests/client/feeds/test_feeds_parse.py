@@ -1,9 +1,11 @@
 from datetime import UTC, datetime
 
 import pytest
-from conftest import fixture
+from helpers import fixture
 
-from olat_mcp.olat.feeds import check_feed_url, parse_ical, parse_rss
+from olat_mcp.client.feeds.api import check_feed_url
+from olat_mcp.client.feeds.ical import parse_ical
+from olat_mcp.client.feeds.rss import parse_rss
 
 
 def test_rss() -> None:
