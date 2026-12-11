@@ -1,0 +1,16 @@
+{
+  "version": {
+    "license": "Apache-2.0",
+    "approval_notes": "Reads only lms.uzh.ch cookies and sends them to the user's own olat-mcp server, whose address and owner code the user enters on https://patrickemoore.github.io/olat-mcp/. Source: https://github.com/patrickemoore/olat-mcp/tree/main/web/extension"
+  },
+  "categories": {
+    "firefox": ["other"],
+    "android": ["other"]
+  },
+  "summary": {
+    "en-US": "Keeps your own olat-mcp server signed in to OLAT (lms.uzh.ch) whenever you sign in. Unofficial."
+  },
+  "homepage": {
+    "en-US": "https://github.com/patrickemoore/olat-mcp"
+  }
+}
