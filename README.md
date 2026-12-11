@@ -1,7 +1,9 @@
 # OLAT MCP
 
+![OLAT MCP: the setup page next to the tagline "Your UZH courses, open to your AI assistant"](docs/hero.png)
+
 [![CI](https://github.com/patrickemoore/olat-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/patrickemoore/olat-mcp/actions/workflows/ci.yml)
-[![Coverage](https://codecov.io/gh/patrickemoore/olat-mcp/graph/badge.svg)](https://codecov.io/gh/patrickemoore/olat-mcp)
+[![Coverage gate](https://img.shields.io/badge/coverage%20gate-90%25-brightgreen)](.github/workflows/ci.yml)
 [![Licence](https://img.shields.io/github/license/patrickemoore/olat-mcp)](LICENSE)
 
 An [MCP](https://modelcontextprotocol.io) server for OLAT, the learning platform of the

@@ -49,8 +49,13 @@ jobs:
         env:
           COMMAND: ${{ inputs.command }}
           PROJECT: ${{ inputs.project }}
-        # Logs of a public repository are public: blank out any Google access
-        # token the command prints.
+        # Logs of a public repository are public: blank out Google access tokens,
+        # JWTs, API keys, private keys and any long value after key/token/secret/code.
         run: |
           set -o pipefail
-          bash -euo pipefail -c "$COMMAND" 2>&1 | sed -E 's/ya29\.[A-Za-z0-9._-]+/ya29.***/g'
+          bash -euo pipefail -c "$COMMAND" 2>&1 | sed -E \
+            -e 's/ya29\.[A-Za-z0-9._-]+/ya29.***/g' \
+            -e 's/eyJ[A-Za-z0-9._-]{20,}/eyJ***/g' \
+            -e 's/AIza[A-Za-z0-9_-]{30,}/AIza***/g' \
+            -e 's/(key|token|secret|code|password)([":= ]+)[A-Za-z0-9+\/=_.-]{16,}/\1\2***/Ig' \
+            -e '/-----BEGIN/,/-----END/c\[private key hidden]'

@@ -246,6 +246,23 @@ jobs:
         run: exit 1
       - run: echo "All checks passed"
 
+  dependabot-land:
+    name: Land Dependabot minor and patch
+    needs: checks
+    if: github.actor == 'dependabot[bot]' && contains(github.ref_name, 'minor-and-patch')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Fast-forward main
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q .
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q origin "$GITHUB_SHA" main
+          git push origin "${GITHUB_SHA}:refs/heads/main" || echo "main moved; Dependabot will rebase"
+
   publish:
     name: Publish to ghcr.io
     needs: checks
