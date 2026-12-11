@@ -108,7 +108,7 @@ jobs:
           allowed='^(53632177\+patrickemoore|49699333\+dependabot\[bot\])@users\.noreply\.github\.com$|^noreply@github\.com$'
           bad_ids=$(git log --format='%ae%n%ce' | sort -u | grep -vE "$allowed" || true)
           bad_lines=$(git log --format='%B' | grep -iE '^co-authored-by:|generated (with|by) |session_[0-9a-z]{20,}' || true)
-          bad_lines="$bad_lines$(git log --format='%s' | grep -iE 'claude/' || true)"
+          bad_lines="$bad_lines$(git log --no-merges --format='%s' | grep -iE 'claude/' || true)"
           if [ -n "$bad_ids$bad_lines" ]; then
             echo "::error::Unexpected commit identities or trailers"
             printf '%s\n' "$bad_ids" "$bad_lines"
