@@ -45,14 +45,15 @@ async function call(fetcher, url, init) {
 }
 
 /**
- * Claim the owner code of a fresh Worker; undefined if someone already claimed it.
+ * Claim the owner code of a fresh Worker; undefined if someone already claimed it, or if the
+ * instance has no /claim because its setup chose the code (Google Cloud).
  * @param {string} origin
  * @param {typeof fetch} [fetcher]
  * @returns {Promise<string | undefined>}
  */
 export async function claim(origin, fetcher = globalThis.fetch.bind(globalThis)) {
   const response = await call(fetcher, `${origin}/claim`, { method: "POST" });
-  if (response.status === 409) {
+  if (response.status === 409 || response.status === 404) {
     return undefined;
   }
   const body = response.status === 201 ? await response.json().catch(() => ({})) : {};

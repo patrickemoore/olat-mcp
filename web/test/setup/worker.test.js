@@ -51,10 +51,13 @@ test("a fresh Worker hands out its owner code once", async () => {
   assert.equal(await claim(ORIGIN, fresh.fetch), CODE);
   const taken = new FakeWorker({ [`POST ${ORIGIN}/claim`]: { status: 409, body: {} } });
   assert.equal(await claim(ORIGIN, taken.fetch), undefined);
+  // A Google Cloud instance has no /claim: its setup chose the owner code.
+  assert.equal(await claim(ORIGIN, new FakeWorker({}).fetch), undefined);
 });
 
 test("a claim from something that is not a Worker fails clearly", async () => {
-  await assert.rejects(claim(ORIGIN, new FakeWorker({}).fetch), /HTTP 404. Is this its address/);
+  const broken = new FakeWorker({ [`POST ${ORIGIN}/claim`]: { status: 500, body: {} } });
+  await assert.rejects(claim(ORIGIN, broken.fetch), /HTTP 500. Is this its address/);
   const short = new FakeWorker({
     [`POST ${ORIGIN}/claim`]: { status: 201, body: { owner_code: "x" } },
   });
