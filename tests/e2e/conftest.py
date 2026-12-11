@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -17,7 +18,6 @@ from olat_mcp.storage.memory import MemorySessionStore
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Iterator
-    from pathlib import Path
 
 type SiteClient = tuple[FakeOlat, OlatClient]
 type McpClient = Client[FastMCPTransport]
@@ -62,3 +62,11 @@ async def call(client: McpClient, tool: str, **args: object) -> Any:  # noqa: AN
     structured = (await client.call_tool(tool, args)).structured_content
     assert structured is not None
     return structured["result"] if set(structured) == {"result"} else structured
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Mark every test under tests/e2e as ``e2e``."""
+    here = Path(__file__).parent
+    for item in items:
+        if here in item.path.parents:
+            item.add_marker(pytest.mark.e2e)

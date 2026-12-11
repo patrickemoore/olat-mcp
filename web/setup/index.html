@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>olat-mcp setup</title>
-    <meta name="description" content="Set up your own olat-mcp for Claude or ChatGPT on Cloudflare's free plan, no terminal needed." />
+    <meta name="description" content="Set up your own olat-mcp for Claude or ChatGPT on Vercel's free plan, no terminal needed." />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src https:; style-src 'self'; img-src 'self' data:; form-action 'none'; base-uri 'none'" />
     <link rel="stylesheet" href="style.css" />
     <script type="module" src="js/main.js"></script>
@@ -14,18 +14,18 @@
       <h1>olat-mcp setup</h1>
       <p>
         This page sets up your own copy of <a href="https://github.com/patrickemoore/olat-mcp">olat-mcp</a>
-        as a small Cloudflare Worker in your own account, so Claude or ChatGPT can read your OLAT
+        as a small Vercel project in your own account, so Claude or ChatGPT can read your OLAT
         courses. It takes about five minutes and costs nothing.
       </p>
       <p class="note">
-        You need a free GitHub account and a free Cloudflare account; Cloudflare's free plan asks
-        for no card. This page runs in your browser and sends nothing to its author.
+        You need a free GitHub account and a free Vercel Hobby account, which asks for no card. The
+        free Upstash Redis database it stores your session in needs none either. This page runs in your browser and sends nothing to its author.
       </p>
 
       <section aria-labelledby="step-extension">
         <h2 id="step-extension">1. Add the browser extension</h2>
         <p id="extension-install">
-          It signs your Worker in to OLAT whenever you sign in to lms.uzh.ch.
+          It signs your copy in to OLAT whenever you sign in to lms.uzh.ch.
           <a id="chrome-store" href="https://github.com/patrickemoore/olat-mcp/tree/main/web/extension">Get it</a>,
           then reload this page.
         </p>
@@ -33,31 +33,39 @@
       </section>
 
       <section aria-labelledby="step-deploy">
-        <h2 id="step-deploy">2. Deploy your Worker</h2>
-        <!-- Cloudflare copies the repository's ts/ folder into a new repository in your GitHub
-             account, creates its KV storage and deploys it to your Cloudflare account. -->
+        <h2 id="step-deploy">2. Deploy your copy</h2>
+        <!-- Vercel copies the repository into your GitHub account and deploys its ts/ folder. -->
         <p>
-          <a id="deploy" class="button" href="https://deploy.workers.cloudflare.com/?url=https://github.com/patrickemoore/olat-mcp/tree/main/ts" target="_blank" rel="noopener">Deploy to Cloudflare</a>
+          <a id="deploy-vercel" class="button" href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fpatrickemoore%2Folat-mcp&amp;root-directory=ts" target="_blank" rel="noopener">Deploy to Vercel</a>
         </p>
         <p>
-          Sign in to Cloudflare (or sign up), connect your GitHub account when asked, and click
-          <b>Create and deploy</b>. When it is done, Cloudflare shows your Worker's address,
-          ending in <code>workers.dev</code>. Copy it.
+          Sign in to Vercel (or sign up), connect your GitHub account when asked, and click
+          <b>Deploy</b>. Then open the project's <b>Storage</b> tab, add <b>Upstash Redis</b>
+          (free) and redeploy. Copy the project's address, ending in <code>vercel.app</code>.
         </p>
+        <details>
+          <summary>Prefer Cloudflare?</summary>
+          <p>
+            A Cloudflare Worker also works, but its free plan is too small for long PDFs, so it
+            needs the paid plan (USD 5 a month).
+            <a id="deploy" href="https://deploy.workers.cloudflare.com/?url=https://github.com/patrickemoore/olat-mcp/tree/main/ts" target="_blank" rel="noopener">Deploy to Cloudflare</a>
+            and copy the address ending in <code>workers.dev</code>.
+          </p>
+        </details>
       </section>
 
       <section aria-labelledby="step-connect">
         <h2 id="step-connect">3. Connect it</h2>
         <form id="worker-form" novalidate>
-          <label for="worker-url">Your Worker's address</label>
-          <input id="worker-url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://olat-mcp.your-name.workers.dev" required />
+          <label for="worker-url">Your address</label>
+          <input id="worker-url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://olat-mcp-your-name.vercel.app" required />
           <button id="connect" type="submit">Connect</button>
         </form>
         <form id="code-form" class="prompt" novalidate hidden>
           <p>
-            This Worker already has an owner code. If you set it up before, paste the code you
-            saved. If you never saw one, someone else claimed it first: delete the Worker in
-            Cloudflare and deploy again. For a Google Cloud instance, the code is in Secret
+            This instance already has an owner code. If you set it up before, paste the code you
+            saved. If you never saw one, someone else claimed it first: delete the project in
+            Vercel and deploy again. For a Google Cloud instance, the code is in Secret
             Manager as <code>olat-mcp-owner-code</code>.
           </p>
           <label for="code-input">Owner code</label>
@@ -71,7 +79,7 @@
           </p>
           <p class="note">
             Save it in your password manager. ChatGPT and other browsers ask for it, and this page
-            cannot show it again once you close the tab. Anyone with it can use your Worker.
+            cannot show it again once you close the tab. Anyone with it can use your copy.
           </p>
           <p id="extension-status" role="status"></p>
         </div>
@@ -90,7 +98,7 @@
           <p>
             On chatgpt.com, open <b>Plugins</b>, press <b>Add</b> and choose <b>Add custom MCP
             server</b>. Name it OLAT, paste the address above, choose <b>OAuth</b> and leave the
-            client fields empty. Your Worker then asks for the owner code. Custom servers need a
+            client fields empty. Your copy then asks for the owner code. Custom servers need a
             paid ChatGPT plan. More: <a href="https://github.com/patrickemoore/olat-mcp/blob/main/docs/chatgpt.md">docs/chatgpt.md</a>.
           </p>
         </details>

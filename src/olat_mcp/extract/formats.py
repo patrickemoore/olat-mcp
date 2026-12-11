@@ -23,7 +23,7 @@ _READERS: dict[str, tuple[str, Callable[[bytes], list[str]]]] = {
 }
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Extracted:
     """The text of a file: one section per page or slide, or paragraphs for other files."""
 

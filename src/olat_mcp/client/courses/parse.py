@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 _COURSE_KEY = re.compile(r"/RepositoryEntry/(\d+)")
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Course:
     """A course on the user's course list."""
 
@@ -27,7 +27,7 @@ class Course:
     semester: str
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class TreeNode:
     """One entry of a course menu."""
 

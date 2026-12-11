@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from olat_mcp.client.courses.parse import Course, TreeNode
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Entry:
     """One thing search can find, with the words of its title and of its text."""
 

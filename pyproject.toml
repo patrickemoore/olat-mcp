@@ -44,13 +44,18 @@ login = [
 
 [dependency-groups]
 dev = [
+    "actionlint-py>=1.7.12.25",
+    "check-jsonschema>=0.40.0",
     "deptry>=0.23",
+    "hypothesis>=6.173.0",
     "mypy>=1.18",
     "pytest>=8.4",
     "pytest-asyncio>=1.2",
     "pytest-cov>=7",
     "respx>=0.22",
     "ruff>=0.14",
+    "shellcheck-py>=0.11.0.1",
+    "shfmt-py>=4.3.0",
     "vulture>=2.14",
 ]
 
@@ -104,6 +109,7 @@ pythonpath = ["tests"]
 filterwarnings = ["error"]
 markers = [
     "live: talks to the real lms.uzh.ch with a signed-in session; never runs in CI",
+    "e2e: whole-stack tests of the real client and server against the fake OLAT; run on their own",
     "browser: drives headless Chromium through the setup page; CI's web job runs it",
 ]
 
@@ -120,6 +126,7 @@ exclude_also = ["if TYPE_CHECKING:", "if __name__ == .__main__.:"]
 [tool.vulture]
 paths = ["src", "tests"]
 min_confidence = 60
+ignore_names = ["pytest_collection_modifyitems"]
 
 [tool.deptry]
 known_first_party = ["olat_mcp"]

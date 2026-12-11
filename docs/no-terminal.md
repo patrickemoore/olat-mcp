@@ -1,12 +1,14 @@
 # Setup without a terminal
 
-The default setup asks a student for nothing but clicks: a browser extension, Cloudflare's
+The default setup asks a student for nothing but clicks: a browser extension, Vercel's
 deploy button, one pasted address and Claude's connector dialog. Three pieces make it work,
 and none of them is a server I run.
 
-- **The Worker** (`ts/`), which every student deploys into their own Cloudflare account on
-  the free plan. `ts/wrangler.jsonc` declares the KV namespace `OLAT_MCP_KV` and a cron
-  trigger that keeps the OLAT session alive every 10 minutes.
+- **The server** (`ts/`), which every student deploys into their own Vercel account on the
+  free Hobby plan, with a free Upstash Redis database. `ts/vercel.json` builds it, and a
+  Vercel schedule keeps the OLAT session alive every 15 minutes. A Cloudflare Worker
+  (`ts/wrangler.jsonc`, KV namespace `OLAT_MCP_KV`, cron every 10 minutes) is an opt-in for
+  students on Workers Paid; the free plan is too small (see [cost](cost.md)).
 - **The setup page** (`web/setup/`, static files on GitHub Pages at
   [patrickemoore.github.io/olat-mcp](https://patrickemoore.github.io/olat-mcp/)). It talks
   only to the student's own Worker.
@@ -15,15 +17,19 @@ and none of them is a server I run.
 
 ## The steps
 
+Below, "Worker" means the student's own server, on Vercel by default and the same code on
+Cloudflare if chosen.
+
 1. **Install the extension.** The page detects it by sending it a `hello` message.
-2. **Deploy.** The **Deploy to Cloudflare** button links to
-   `https://deploy.workers.cloudflare.com/?url=https://github.com/patrickemoore/olat-mcp/tree/main/ts`.
-   Cloudflare copies the `ts/` folder into a new repository in the student's GitHub account,
-   creates the KV namespace, builds and deploys the Worker, and shows its address,
-   `https://olat-mcp.<subdomain>.workers.dev`. A free Cloudflare account needs no card.
+2. **Deploy.** The **Deploy to Vercel** button links to
+   `https://vercel.com/new/clone?repository-url=https://github.com/patrickemoore/olat-mcp&root-directory=ts`.
+   Vercel copies the repository into a new one in the student's GitHub account and deploys
+   `ts/`. The student then adds Upstash Redis under Storage and redeploys; the server says so
+   if the database is missing. A free Vercel Hobby account needs no card. Students who prefer
+   Cloudflare can use its button instead (a collapsed option on the page), on the paid plan.
 3. **Paste the address.** The page accepts any `https://` origin, with or without `/mcp`, and
-   calls `POST /claim`. A fresh Worker has no owner code, so it generates one, keeps only its
-   SHA-256 hash in KV and returns it once (201); every later claim gets 409. The page shows
+   calls `POST /claim`. A fresh instance has no owner code, so it generates one, keeps only its
+   SHA-256 hash in its store and returns it once (201); every later claim gets 409. The page shows
    the code, keeps it in this tab's `sessionStorage` (so a reload after installing the
    extension keeps it) and hands the address and code to the extension. If the Worker was
    already claimed, the page asks for the saved code and checks it with `POST /pair`.
@@ -72,7 +78,7 @@ edu-ID typing is the same in every setup.
 | Step | Actions |
 | --- | --- |
 | Extension | Add to Chrome, confirm, reload the page (3) |
-| Deploy | Deploy to Cloudflare, sign up or in, connect GitHub, Create and deploy (about 4) |
+| Deploy | Deploy to Vercel, sign up or in, connect GitHub, Deploy, add Upstash Redis (about 6) |
 | Connect | Paste the address, Connect (2) |
 | Claude | Add to Claude, Add, Connect (3) |
 | After OLAT logs you out | Sign in to lms.uzh.ch (0 extra) |
@@ -85,7 +91,7 @@ billing and a command on the student's own computer: 12 or more actions and two 
 An earlier version of the page deployed to the student's Google Cloud project after a Google
 sign-in with the `cloud-platform` scope. Students objected to granting a stranger's app
 access to their Google Cloud billing, and the app would have needed Google's OAuth
-verification. The Cloudflare button needs no grant to any app of mine.
+verification. The Vercel button needs no grant to any app of mine.
 
 ## Tests
 

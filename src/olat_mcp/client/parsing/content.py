@@ -17,7 +17,7 @@ _CHROME = (
 )
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class NodeContent:
     """The readable content of a course node."""
 

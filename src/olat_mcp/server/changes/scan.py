@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from olat_mcp.client.courses.parse import TreeNode
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Item:
     """One thing in a course. ``key`` names it for first-seen tracking."""
 

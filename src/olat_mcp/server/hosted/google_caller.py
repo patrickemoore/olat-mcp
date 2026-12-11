@@ -24,7 +24,7 @@ REQUIRED_CLAIMS = ["exp", "iat", "aud", "iss", "email"]
 logger = logging.getLogger(__name__)
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class GoogleStandIns:
     """Replacements for Google's signing keys and APIs in tests; ``None`` means the real one."""
 

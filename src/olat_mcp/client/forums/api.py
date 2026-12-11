@@ -16,7 +16,7 @@ from olat_mcp.client.forums.parse import (
 from olat_mcp.client.safety import BASE_URL
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Thread:
     """An open forum thread."""
 

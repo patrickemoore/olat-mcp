@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from olat_mcp.client.courses.parse import TreeNode
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Found:
     """One assessable node and what it shows."""
 

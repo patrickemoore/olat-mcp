@@ -33,7 +33,7 @@ def js_args(source: str, function: str) -> list[str] | None:
     return args
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class FormEvent:
     """A flexi-form event (``o_ffXHREvent``), posted to the form's action URL."""
 
@@ -43,7 +43,7 @@ class FormEvent:
     params: dict[str, str] = field(default_factory=dict)
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class ComponentEvent:
     """A component event (``o_XHREvent``), posted to a component URL."""
 

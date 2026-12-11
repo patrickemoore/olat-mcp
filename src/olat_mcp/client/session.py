@@ -18,7 +18,7 @@ import httpx
 OLAT_HOST = "lms.uzh.ch"
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Cookie:
     """One browser cookie."""
 
@@ -28,7 +28,7 @@ class Cookie:
     path: str = "/"
 
 
-@dataclass
+@dataclass(slots=True)
 class SessionState:
     """Everything needed to resume an OLAT session."""
 

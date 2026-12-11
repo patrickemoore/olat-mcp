@@ -11,7 +11,7 @@ from olat_mcp.client.base import ClientBase, node_path
 ASSESSABLE = frozenset({"task", "test", "self-test", "assessment", "survey"})
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Assessment:
     """What an assessable node shows the student."""
 

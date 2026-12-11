@@ -9,8 +9,8 @@ ChatGPT lets you add custom MCP servers on Pro (read-only tools only, which is a
 olat-mcp has), Business, Enterprise and Edu plans. Adding one works only on chatgpt.com in
 a browser, not in the mobile app.
 
-1. Deploy your Worker and connect it on the setup page (steps 1 to 3). Keep the **MCP URL**
-   (`https://olat-mcp.<you>.workers.dev/mcp`) and the **owner code** the page showed. On
+1. Deploy your copy and connect it on the setup page (steps 1 to 3). Keep the **MCP URL**
+   (`https://<your-project>.vercel.app/mcp`) and the **owner code** the page showed. On
    Google Cloud, `olat-mcp setup` prints both.
 2. On [chatgpt.com](https://chatgpt.com), open **Plugins**, press **Add** and choose **Add
    custom MCP server**. If that option is missing, your plan or workspace doesn't allow

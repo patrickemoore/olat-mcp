@@ -14,7 +14,7 @@ def _variable(field: str) -> str:
     return field.upper() if field.startswith("google") else f"OLAT_MCP_{field.upper()}"
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class HostedSettings:
     """Settings of one student's Cloud Run service."""
 

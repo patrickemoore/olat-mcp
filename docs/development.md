@@ -32,6 +32,45 @@ setup and login commands. `olat-mcp setup` deploys the image tagged with its own
 by digest, so an instance changes server only when it is set up again from a newer release.
 On a version tag, the publish job also checks that `ts/src/version.ts` names the same version.
 
+## Contract
+
+What the OpenTofu configuration in `infra/` takes and gives, and the environment the server
+reads. `uvx olat-mcp setup` fills these in; set them yourself only for a manual apply.
+
+Variables (`infra/variables.tf`):
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `project_id` | none | Your Google Cloud project that hosts the instance |
+| `billing_account` | none | Billing account ID linked to the project, used for the budget |
+| `region` | `europe-west6` | Region for Cloud Run and Firestore (Zurich) |
+| `image` | `patrickemoore/olat-mcp:latest` | Container image on ghcr.io; setup passes the release's digest |
+| `budget_amount` | `5` | Monthly limit in your billing currency; at 100 percent billing is unlinked |
+
+Outputs (`infra/outputs.tf`):
+
+| Output | Meaning |
+| --- | --- |
+| `project_id` | Project to pass to `olat-mcp login --project` |
+| `service_url` | Public URL of the instance |
+| `mcp_url` | The MCP endpoint, `service_url` plus `/mcp` |
+| `claude_connector_link` | Opens Claude's Add custom connector dialog filled in |
+| `owner_code` | The sign-in code (sensitive: `tofu output -raw owner_code`) |
+
+Environment read by the TypeScript server (`ts/src/hosts/`):
+
+| Name | Used on | Meaning |
+| --- | --- | --- |
+| `OLAT_MCP_BASE_URL` | All hosts | Public origin of the instance; optional on Vercel and Workers, which fall back to their own address |
+| `OLAT_MCP_OWNER_CODE` | All hosts | Owner code; optional where the page claims one with `POST /claim` |
+| `OLAT_MCP_SESSION_KEY` | All hosts | Master key for sealing the session; generated and kept in the store if unset |
+| `OLAT_MCP_KV` | Cloudflare | KV namespace binding, not a variable |
+| `OLAT_MCP_KEEPALIVE_SERVICE_ACCOUNT` | Cloud Run | Account whose token `/keepalive` accepts |
+| `OLAT_MCP_BUDGET_SERVICE_ACCOUNT` | Cloud Run | Account whose token `/budget` accepts |
+
+The Vercel host also reads the database Upstash adds (`KV_REST_API_URL` and
+`KV_REST_API_TOKEN`, or `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`).
+
 ## Testing and verification
 
 Tests never contact lms.uzh.ch. They run in three layers, all in CI:

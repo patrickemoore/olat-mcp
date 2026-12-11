@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 _MAIN = "#o_main_center_content_inner"
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Step:
     """One step of a task, such as "Task submission", with its deadline if it has one."""
 
@@ -29,7 +29,7 @@ class Step:
     note: str
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Result:
     """The performance summary: status label, each figure by its title, and comments."""
 

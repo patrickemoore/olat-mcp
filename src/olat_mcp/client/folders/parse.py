@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from olat_mcp.client.events import FormEvent
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class FolderEntry:
     """A file or subfolder in a folder node."""
 

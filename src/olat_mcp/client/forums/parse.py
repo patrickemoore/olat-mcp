@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from olat_mcp.client.events import FormEvent
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class ForumThread:
     """A row of a forum's thread table."""
 
@@ -29,7 +29,7 @@ class ForumThread:
     open_event: FormEvent | None
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class ForumPost:
     """One message in a forum thread."""
 
