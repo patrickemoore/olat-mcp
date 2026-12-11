@@ -1,24 +1,31 @@
 # Cost
 
-The default setup costs **USD 0**: each student's Worker runs on Cloudflare's Workers Free
-plan, which asks for no card and cannot bill. When a limit is reached, requests fail until
-the daily counter resets; nothing is charged. Figures are Cloudflare's published
-[Workers limits](https://developers.cloudflare.com/workers/platform/limits/) and
-[KV limits](https://developers.cloudflare.com/kv/platform/limits/) as of December 2026; check
-them before relying on them.
+The default setup costs **USD 0**: each student's deployment runs on Vercel's Hobby plan
+with a free Upstash Redis database, and neither asks for a card. Hobby cannot bill: past a
+limit, that feature stops until 30 days have passed; nothing is charged. Figures are Vercel's
+published [Hobby plan](https://vercel.com/docs/plans/hobby),
+[Schedules limits](https://vercel.com/docs/schedules/limits) and Upstash's
+[free plan](https://upstash.com/pricing/redis) as of December 2026; check them before relying
+on them.
 
-| Limit (free plan) | Allowance | Use for one student |
+| Limit (free plans) | Allowance a month | Use for one student |
 | --- | --- | --- |
-| Requests | 100,000 a day | 144 keep-alive runs a day plus a few hundred for questions |
-| CPU time | 10 ms per request | Parsing an OLAT page fits; a long PDF does not, so it is read a few pages per call |
-| Subrequests | 50 per request | Each OLAT page a tool fetches counts as one |
-| KV writes | 1,000 a day | Session pushes, OAuth clients and the "seen" dates, written only when they change |
-| KV reads | 100,000 a day | A few per request |
-| KV storage | 1 GB | A few KB |
-| Cron triggers | 5 per account | 1 (every 10 minutes) |
+| Function invocations | 1,000,000 | ~2,900 keep-alive runs plus a few hundred questions |
+| Active CPU | 4 CPU-hours | A tool call takes 0.05 to 0.7 CPU-seconds; a month of daily use is well under 1 hour |
+| Provisioned memory | 360 GB-hours | A few GB-hours |
+| Function duration | 300 s per request | Searching a whole course takes up to about 30 s |
+| Schedule runs | 5,000 | ~2,900 (every 15 minutes) |
+| Redis commands (Upstash) | 500,000 | A few per request: roughly 15,000 |
+| Redis storage (Upstash) | 250 MB | A few KB |
 
 I pay nothing either: the setup page is static files on GitHub Pages, and no request of a
 student's passes through anything of mine.
+
+## Why not Cloudflare's free plan
+
+The first default was a Cloudflare Worker on the Workers Free plan. It caps CPU at 10 ms per
+request and cuts off Workers that keep going over; olat-mcp needs 45 to 800 ms (details in
+[design](design.md)). The same Worker runs fine on Workers Paid, at USD 5 a month with a card.
 
 ## Advanced: Google Cloud
 

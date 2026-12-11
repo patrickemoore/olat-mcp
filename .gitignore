@@ -25,4 +25,5 @@ htmlcov/
 node_modules/
 olat-mcp-extension.zip
 .wrangler/
+.vercel/
 coverage/

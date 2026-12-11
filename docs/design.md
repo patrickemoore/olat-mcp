@@ -126,17 +126,35 @@ perfectly invisible to OLAT, though: opening a course node can count as a visit 
 learning-path courses, and opening a forum thread marks it as read, exactly as in the
 browser.
 
-**Your instance, your session.** Each student runs their own copy: as a Worker in their own
-Cloudflare account, locally over stdio, or as their own Cloud Run service. Nobody operates a
+**Your instance, your session.** Each student runs their own copy: as a Vercel project in their
+own account, locally over stdio, or as their own Cloud Run service. Nobody operates a
 shared service, so no one else ever holds your OLAT session. UZH's rules and the edu-ID terms
 forbid handing your login to someone else, and an operator-run service would mean exactly
 that.
 
-**Default hosting: the student's own Cloudflare Worker.** The default had to be free, need no
-card and no terminal, and keep me out of the data path. A Worker on Cloudflare's free plan
-meets all four: the student clicks "Deploy to Cloudflare", which copies `ts/` into their own
-GitHub account and deploys it with its KV namespace and a cron keep-alive, and the static
-setup page on GitHub Pages is all I host. These were considered and rejected:
+**Default hosting: the student's own Vercel project.** The default had to be free, need no
+card and no terminal, run with the student's laptop off, and keep me out of the data path.
+The student clicks "Deploy to Vercel", which copies `ts/` into their own GitHub account and
+deploys it on Vercel's Hobby plan with a free Upstash Redis database for the encrypted
+session, keys and OAuth registrations; the static setup page on GitHub Pages is all I host.
+The deployment is two functions in Frankfurt (`fra1`, nearest to lms.uzh.ch): one serves
+every route, the other is private and runs from a Vercel schedule every 15 minutes (Hobby's
+shortest, with up to 15 minutes of jitter) to keep the OLAT session from idling out, which
+takes a couple of hours. Hobby asks for no card and cannot bill: past a limit, things stop
+until the month resets. Status: built and smoke-tested in CI (`ts/scripts/vercel-smoke.ts`);
+the first live deploy is pending.
+
+*Why not the Cloudflare Worker that was the default first.* It was built and passed a live
+test end to end (deploy button, claim, extension, ChatGPT reading a 58-page PDF), but the
+Workers Free plan allows 10 ms of CPU per request. Our requests measured 45 to 140 ms for a
+plain tool call, 300 to 700 ms for two PDF pages and about 800 ms for a search. Cloudflare
+tolerates "infrequent" overruns only: a test Worker that kept overrunning was cut off on
+every request near 10 ms. Cloudflare's built-in HTMLRewriter was no faster than the parser
+we use (8 to 9 ms per OLAT page), and PDF text extraction alone is 15 to 110 ms. So the Worker
+stays in the repository (`ts/src/hosts/worker.ts`) for students who take Workers Paid at
+USD 5 a month, but it is not the default.
+
+Other hosts considered and rejected:
 
 - *A router I run in front of students' own backends.* Whoever terminates TLS sees the
   plaintext, so the router would see every session cookie and course page.
@@ -150,13 +168,15 @@ setup page on GitHub Pages is all I host. These were considered and rejected:
   into a GET, so MCP requests never arrive.
 - *Deno Deploy, Val Town*: both are shutting down the free hosting this would need.
 - *Hugging Face Spaces*: private Spaces and the persistent storage a session needs require PRO.
+- *Netlify Free*: also no card, but a hard cap of 300 credits a month shared by functions,
+  requests and bandwidth, and no keep-alive schedule we could confirm on the free plan.
+- *Vercel Blob instead of Redis*: Hobby includes 10,000 reads and 2,000 writes a month, and
+  each request reads the session and keys, so a month of keep-alives alone would use most of
+  it. Upstash's free database allows 500,000 commands a month.
 - *Google Cloud from a setup page* (Google sign-in with the `cloud-platform` scope): it
   worked, but students objected to granting a stranger's app access to their billing, and
   the app would have needed Google's OAuth verification. Cloud Run stays available through
   the terminal command for those who want it.
-
-The free plan sets the limits: 10 ms of CPU per request (long PDFs are read a few pages per
-call), 100,000 requests and 1,000 KV writes a day (see [cost](cost.md)).
 
 **Cloud Run, scaled to zero (advanced setup).** A server that runs only while it answers a request fits a
 tool used a few times a day. With a maximum of one instance, a bug can't scale into a bill.

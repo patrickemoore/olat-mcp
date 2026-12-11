@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "files": {
-    "includes": ["**", "!node_modules", "!coverage", "!.wrangler", "!test/fixtures"]
+    "includes": ["**", "!node_modules", "!coverage", "!.wrangler", "!.vercel", "!test/fixtures"]
   },
   "formatter": {
     "indentStyle": "space",
