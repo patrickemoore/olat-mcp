@@ -38,13 +38,11 @@ export async function checkCode(origin, code, fetcher) {
 /**
  * Hand the Worker to the extension, which then pushes the OLAT session; say how it went.
  * @param {Worker} worker
- * @param {import("./extension.js").Runtime | undefined} [channel]
- * @param {readonly string[]} [ids]
+ * @param {Window} [win]
  * @returns {Promise<string>}
  */
-export async function connectExtension(worker, channel, ids) {
-  // Undefined arguments fall back to the browser's runtime and the configured ids.
-  const answer = await pairExtension(worker.origin, worker.code, channel, ids);
+export async function connectExtension(worker, win) {
+  const answer = await pairExtension(worker.origin, worker.code, win);
   if (!answer.installed) {
     return NOT_INSTALLED;
   }

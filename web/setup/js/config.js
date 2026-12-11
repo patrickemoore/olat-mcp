@@ -2,13 +2,6 @@
 
 export const REPOSITORY = "patrickemoore/olat-mcp";
 
-/**
- * Ids of the extension: the unpacked build (fixed by the manifest's public "key"), then the
- * Chrome Web Store and Edge Add-ons ids once published.
- * @type {readonly string[]}
- */
-export const EXTENSION_IDS = ["nghimbcpgnjgfbcdiinegnhogoobhaei"];
-
 export const EXTENSION_LINKS = {
   chrome: "",
   edge: "",

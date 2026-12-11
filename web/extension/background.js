@@ -56,7 +56,11 @@ export function register(api) {
     }
   });
   api.cookies.onChanged.addListener((change) => void handlers.cookieChanged(change));
-  api.runtime.onMessageExternal.addListener((message, _sender, reply) => {
+  // Only the setup page has the content script that relays messages (bridge.js).
+  api.runtime.onMessage.addListener((message, sender, reply) => {
+    if (!sender.url?.startsWith(SETUP_PAGE)) {
+      return false;
+    }
     handlers.pair(message).then(reply);
     return true; // the reply comes asynchronously
   });

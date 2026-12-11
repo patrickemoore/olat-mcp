@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { checkCode, connectExtension, NOT_INSTALLED, ownerCodeFor } from "../../setup/js/flow.js";
 import { WRONG_CODE } from "../../setup/js/worker.js";
+import { fakeWindow } from "../extension/fake_window.js";
 import { FakeWorker } from "./fake_worker.js";
 
 const ORIGIN = "https://olat-mcp.student.workers.dev";
@@ -33,19 +34,15 @@ test("a pasted code is trimmed and checked with the Worker", async () => {
 });
 
 test("the extension's answer is shown, or how to install it", async () => {
-  /** @type {any[]} */
-  const sent = [];
-  const channel = {
-    /** @param {string} _id @param {any} message */
-    async sendMessage(_id, message) {
-      sent.push(message);
-      return { installed: true, connected: true, message: "Connected." };
-    },
-  };
-  assert.equal(await connectExtension(WORKER, channel, ["dev"]), "Connected.");
-  assert.deepEqual(sent, [{ type: "pair", instance: ORIGIN, code: CODE }]);
-  const silent = { sendMessage: async () => ({ installed: true }) };
-  assert.match(await connectExtension(WORKER, silent, ["dev"]), /connected to your Worker/);
-  assert.equal(await connectExtension(WORKER, undefined, ["dev"]), NOT_INSTALLED);
-  assert.equal(await connectExtension(WORKER), NOT_INSTALLED);
+  const win = fakeWindow("installed");
+  const shown = connectExtension(WORKER, win.window);
+  const request = win.posted[0];
+  assert.deepEqual(request.message, { type: "pair", instance: ORIGIN, code: CODE });
+  win.receive({ olatMcp: "reply", id: request.id, answer: { installed: true, message: "Hi." } });
+  assert.equal(await shown, "Hi.");
+  const silent = fakeWindow("installed");
+  const plain = connectExtension(WORKER, silent.window);
+  silent.receive({ olatMcp: "reply", id: silent.posted[0].id, answer: { installed: true } });
+  assert.match(await plain, /connected to your Worker/);
+  assert.equal(await connectExtension(WORKER, fakeWindow().window), NOT_INSTALLED);
 });

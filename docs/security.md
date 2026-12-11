@@ -32,7 +32,7 @@ Threats considered, and how they are handled:
 | The session cookie leaks anyway | It only works for OLAT, expires when OLAT ends the session, and can be revoked by signing out of OLAT |
 | Prompt injection in course pages, files or forum posts | The server instructions and tool descriptions mark OLAT text as untrusted; forum post bodies are quoted so one post can't pose as another; there are no write tools to abuse |
 | Hostile files in a course folder | Size caps per file, per Office part, on the total size and number of slides or sheets, and on PDF pages; text is pulled out in linear time, without an XML parser |
-| A web page tries to use the extension | Only the setup page may message it (`externally_connectable`); it accepts only a plain `https://` origin as the Worker, and reads no site's cookies but lms.uzh.ch's |
+| A web page tries to use the extension | Only the setup page may message it (its content script runs there only, and the service worker checks the sender's URL); it accepts only a plain `https://` origin as the Worker, and reads no site's cookies but lms.uzh.ch's |
 | A web page calls `/session`, `/pair` or `/claim` from a browser | They answer CORS, but `/session` and `/pair` need the owner code as a bearer token and no cookie authenticates them; `/claim` works once, for the first caller |
 | The setup page is changed to steal codes | It is plain JavaScript in this repository with a CSP; it could be changed only by a commit here. It never needs your OLAT session, which only the extension sends, and only to the Worker you paired |
 | A signed-out cookie replaces a working session | `/session` checks every pushed session with OLAT first and answers 422 if OLAT has signed it out |

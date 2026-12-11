@@ -61,8 +61,9 @@ export function syncer(api) {
     const result = await connect(deps);
     // Kept in storage: the browser stops and restarts the service worker often.
     await api.storage.local.set({ sent: result.state === "connected" ? id : "" });
-    await api.action.setBadgeText({ text: BADGES[result.state] });
-    await api.action.setTitle({ title: `olat-mcp: ${result.message}` });
+    // Firefox for Android has no toolbar badge.
+    await api.action.setBadgeText?.({ text: BADGES[result.state] });
+    await api.action.setTitle?.({ title: `olat-mcp: ${result.message}` });
     return result;
   }
 

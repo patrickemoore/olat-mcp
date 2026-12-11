@@ -5,11 +5,29 @@
   "version": "0.2.0",
   "description": "Keeps your own olat-mcp Worker signed in to OLAT: whenever you sign in to lms.uzh.ch, it sends that session to your Worker. Unofficial.",
   "homepage_url": "https://github.com/patrickemoore/olat-mcp",
-  "minimum_chrome_version": "116",
+  "minimum_chrome_version": "121",
   "permissions": ["cookies", "storage"],
   "host_permissions": ["https://lms.uzh.ch/*"],
-  "background": { "service_worker": "background.js", "type": "module" },
+  "background": {
+    "service_worker": "background.js",
+    "scripts": ["background.js"],
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://patrickemoore.github.io/olat-mcp/*"],
+      "js": ["bridge.js"],
+      "run_at": "document_start"
+    }
+  ],
   "action": { "default_title": "olat-mcp: connect OLAT", "default_icon": "icons/128.png" },
   "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
-  "externally_connectable": { "matches": ["https://patrickemoore.github.io/olat-mcp/*"] }
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "olat-mcp@patrickemoore.github.io",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": { "required": ["authenticationInfo"] }
+    },
+    "gecko_android": { "strict_min_version": "142.0" }
+  }
 }

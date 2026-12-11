@@ -47,7 +47,7 @@ About five minutes and five clicks, no terminal, no card. You need a UZH edu-ID,
 account.
 
 1. Open the [setup page](https://patrickemoore.github.io/olat-mcp/) and add its browser
-   extension (Chrome or Edge).
+   extension (Chrome, Edge or Firefox).
 2. Click **Deploy to Cloudflare**, connect GitHub when asked, and click **Create and deploy**.
 3. Paste your Worker's address (`https://olat-mcp.<you>.workers.dev`) into the page. It shows
    your owner code, the key to your Worker; save it in your password manager.
@@ -70,7 +70,9 @@ Details: [docs/development.md](docs/development.md).
 Ask Claude "list my OLAT courses". You should see the courses from your OLAT start page, each
 with a link. If it says the session has ended, sign in to lms.uzh.ch again. OLAT allows one
 sign-in at a time, so signing in on another device ends the server's session; with the
-browser extension, signing in in that browser reconnects it by itself.
+browser extension, signing in in that browser reconnects it by itself. On a phone, sign in to
+OLAT in Firefox (Android) or Orion (iPhone) with the extension; Chrome and Safari on phones
+cannot run it ([docs/no-terminal.md](docs/no-terminal.md#phones)).
 
 ## Security
 

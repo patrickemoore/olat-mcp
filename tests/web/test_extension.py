@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from web.fake_worker import OWNER, SETUP_PAGE, WORKER, FakeWorker, site, with_extension_id
+from web.fake_worker import OWNER, SETUP_PAGE, WORKER, FakeWorker, extension_started, site
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -47,7 +47,7 @@ async def setup_tab(worker: FakeWorker) -> AsyncIterator[Page]:
             args=[f"--disable-extensions-except={EXTENSION}", f"--load-extension={EXTENSION}"],
         )
         await context.route(f"{SETUP_PAGE}**", site)
-        await with_extension_id(context)
+        await extension_started(context)
         await context.route(f"{WORKER}/**", worker.route)
         await context.add_cookies([OLAT, EDU_ID])
         page = await context.new_page()

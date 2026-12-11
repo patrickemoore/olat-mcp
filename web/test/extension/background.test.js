@@ -63,12 +63,12 @@ test("registered listeners react to clicks, page loads and the setup page", asyn
   register(api(fake));
   /** @type {any[]} */
   const replies = [];
-  fake.runtime.onMessageExternal.fire({ type: "hello" }, {}, (/** @type {any} */ r) =>
-    replies.push(r),
-  );
-  fake.runtime.onMessageExternal.fire({ type: "pair", ...PAIRING }, {}, (/** @type {any} */ r) =>
-    replies.push(r),
-  );
+  const push = (/** @type {any} */ r) => replies.push(r);
+  const page = { url: `${SETUP_PAGE}#done` };
+  const [other] = fake.runtime.onMessage.fire({ type: "hello" }, { url: "https://evil/" }, push);
+  assert.equal(other, false);
+  fake.runtime.onMessage.fire({ type: "hello" }, page, push);
+  fake.runtime.onMessage.fire({ type: "pair", ...PAIRING }, page, push);
   await settle();
   await settle();
   assert.deepEqual(replies[0], { installed: true });

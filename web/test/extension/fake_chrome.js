@@ -48,7 +48,7 @@ export function fakeChrome(state = {}) {
       onUpdated: event(),
       create: async (/** @type {{ url: string }} */ tab) => opened.push(tab.url),
     },
-    runtime: { onMessageExternal: event() },
+    runtime: { onMessage: event() },
   };
   return fake;
 }

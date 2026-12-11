@@ -39,14 +39,18 @@ and none of them is a server I run.
 
 ## How the extension connects
 
-The setup page hands the extension the Worker's origin and owner code through
-`chrome.runtime.sendMessage`; the manifest's `externally_connectable` lets only the setup
-page do that, and the extension accepts only a plain `https://` origin. The extension then:
+The setup page hands the extension the Worker's origin and owner code through a window
+message to the extension's content script (`bridge.js`), which runs on the setup page only
+and relays it to the service worker. Unlike `externally_connectable`, this also works in
+Firefox (desktop and Android) and in Orion on iOS, which runs Firefox add-ons. The extension
+accepts only a plain `https://` origin. The extension then:
 
 - reads the cookies of `lms.uzh.ch`, and only those (its only host permission), and posts
   them to the Worker's `POST /session` with the owner code as a bearer token;
-- does so again whenever a signed-in OLAT page finishes loading, at most every ten minutes,
-  so signing in to OLAT as usual is all a student ever does after OLAT logs them out;
+- does so again whenever OLAT's session cookie changes or an OLAT page loads with a session
+  the Worker has not had yet. OLAT allows one sign-in per person, so each new sign-in ends
+  the Worker's session; this hands it the new one straight away;
+- on Firefox for Android, which has no toolbar badge, skips the badge;
 - on a click on its button, connects, or opens lms.uzh.ch or the setup page if needed.
 
 The Worker's address is the student's choice, so the manifest cannot name it. The extension
@@ -93,3 +97,12 @@ address, a Worker claimed before, the Add to Claude hand-off, a reload, and the 
 loaded unpacked, paired by the page, posting only the lms.uzh.ch cookie and reconnecting by
 itself after an OLAT sign-in. The first test also checks that the page sends nothing to any
 host but itself and the Worker.
+
+## Phones
+
+A page cannot read OLAT's session cookie (it is `HttpOnly`), so a bookmarklet or an iOS
+Shortcut cannot hand it over; only an extension can. Chrome on Android and iOS and Safari
+without an App Store app have no extensions. Signing in to OLAT in one of those ends the
+server's session until the next sign-in in a browser with the extension. The same extension
+runs in Firefox for Android and in Orion on iOS, so signing in to OLAT there hands the
+session over like on a computer.

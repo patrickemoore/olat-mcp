@@ -73,9 +73,7 @@ async def site(route: Route) -> None:
     await route.fulfill(path=SITE / path)
 
 
-async def with_extension_id(context: BrowserContext) -> str:
-    """The unpacked extension's id, which the manifest's key fixes and the page lists."""
-    worker = context.service_workers or [await context.wait_for_event("serviceworker")]
-    extension_id = worker[0].url.split("/")[2]
-    assert extension_id in (SITE / "js" / "config.js").read_text(encoding="utf-8")
-    return extension_id
+async def extension_started(context: BrowserContext) -> None:
+    """Wait until the unpacked extension's service worker runs."""
+    if not context.service_workers:
+        await context.wait_for_event("serviceworker")
