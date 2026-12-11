@@ -68,7 +68,9 @@ Details: [docs/development.md](docs/development.md).
 ### Check that it works
 
 Ask Claude "list my OLAT courses". You should see the courses from your OLAT start page, each
-with a link. If it says the session has expired, sign in to lms.uzh.ch again.
+with a link. If it says the session has ended, sign in to lms.uzh.ch again. OLAT allows one
+sign-in at a time, so signing in on another device ends the server's session; with the
+browser extension, signing in in that browser reconnects it by itself.
 
 ## Security
 

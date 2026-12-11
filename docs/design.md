@@ -68,7 +68,8 @@ sequenceDiagram
     Server-->>Claude: files with size, type, date and OLAT link
 ```
 
-If the session has expired, the tool says so and asks you to run `olat-mcp login` again.
+If the session has ended, the tool says so and asks you to sign in again, in the browser with
+the extension or with `olat-mcp login`.
 The calendar and subscription feeds use their own tokens, so calendar entries and most of
 `whats_new` keep working in the meantime.
 
@@ -201,6 +202,17 @@ was the first choice, but in a Google Workspace organization its API refused eve
 even from a project Owner whose IAM check passed, so the keep-alive moved to an uptime
 check, which is free at this volume.
 
+**One OLAT sign-in at a time.** OpenOLAT keeps one web session per person: a new sign-in
+anywhere ends the previous one ([`UserSessionManager.signOn`](https://github.com/OpenOLAT/OpenOLAT/blob/master/src/main/java/org/olat/core/util/session/UserSessionManager.java)).
+Only REST and WebDAV sessions are exempt, and lms.uzh.ch answers 403 to every REST call. So
+the session the instance holds lives until you sign in to OLAT somewhere else, not until a
+timer runs out: on 9 Dec 2026 the keep-alive held one for 8.5 hours, and it ended within
+minutes of a sign-in in another browser. The fix is to share instead of compete. The browser extension
+sends OLAT's session to the instance whenever the session cookie changes, so the browser and
+the instance use the same session (OLAT keeps UI state per window id, so they do not disturb
+each other) and a sign-in in that browser reconnects the instance at once. A sign-in on a
+phone still ends it until the next sign-in in that browser.
+
 **An owner code instead of a third-party sign-in.** Claude's custom connectors need OAuth.
 Instead of asking every student to register an OAuth app with GitHub or Google, the instance
 is its own small OAuth server (dynamic client registration, PKCE). Its sign-in page asks for
@@ -280,5 +292,4 @@ link.
    Worker, the deploy button, the setup page and the browser extension.
 7. Releases on GitHub Container Registry, PyPI and the MCP Registry.
 
-Open questions being measured along the way: OLAT's real idle timeout and absolute session
-lifetime at UZH, and whether lms.uzh.ch serves requests from Google Cloud's Zurich region.
+Open questions being measured along the way: OLAT's real idle timeout at UZH, and whether lms.uzh.ch serves requests from Google Cloud's Zurich region.

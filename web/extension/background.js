@@ -1,51 +1,33 @@
 /**
  * The extension's service worker. It connects the Worker when the student clicks the
- * toolbar button, when OLAT shows a signed-in page, and right after the setup page pairs it.
+ * toolbar button, right after the setup page pairs it, and whenever OLAT has a session the
+ * Worker has not had yet: on a new session cookie or a signed-in OLAT page.
  */
 
-import { connect } from "./lib/connect.js";
 import { pairWith } from "./lib/pair.js";
 import { isOlatPage } from "./lib/session.js";
+import { isNewSession, syncer } from "./lib/sync.js";
 
 export const SETUP_PAGE = "https://patrickemoore.github.io/olat-mcp/";
-const QUIET = 10 * 60 * 1000; // after a success, OLAT page loads do not reconnect for this long
-const BADGES = { connected: "", "signed-out": "!", unpaired: "?", error: "×" };
-
-/**
- * The pieces ``connect`` needs, taken from the extension APIs.
- * @param {typeof chrome} api
- * @returns {import("./lib/connect.js").Deps}
- */
-function depsFrom(api) {
-  return {
-    pairing: async () => /** @type {any} */ (await api.storage.local.get("pairing")).pairing,
-    cookies: (/** @type {{ domain: string }} */ filter) => api.cookies.getAll(filter),
-    fetch: globalThis.fetch.bind(globalThis),
-  };
-}
 
 /** @param {typeof chrome} api */
 export function extension(api) {
-  const deps = depsFrom(api);
-  let lastOk = 0;
-
-  /** @returns {Promise<import("./lib/connect.js").Result>} */
-  async function run() {
-    const result = await connect(deps);
-    lastOk = result.state === "connected" ? Date.now() : 0;
-    await api.action.setBadgeText({ text: BADGES[result.state] });
-    await api.action.setTitle({ title: `olat-mcp: ${result.message}` });
-    return result;
-  }
-
-  /** @param {chrome.tabs.Tab} tab */
-  async function pageLoaded(tab) {
-    if (isOlatPage(tab.url) && Date.now() - lastOk > QUIET) {
-      await run();
-    }
-  }
-
-  return { run, pageLoaded, clicked: clickWith(api, run), pair: pairWith(api, run) };
+  const { run, runIfNew } = syncer(api);
+  /**
+   * A handler that sends the session when ``wanted`` holds for its event.
+   * @template T
+   * @param {(event: T) => boolean} wanted
+   */
+  const on = (wanted) => async (/** @type {T} */ event) => {
+    await (wanted(event) ? runIfNew() : undefined);
+  };
+  return {
+    run,
+    pageLoaded: on((/** @type {chrome.tabs.Tab} */ tab) => isOlatPage(tab.url)),
+    cookieChanged: on(isNewSession),
+    clicked: clickWith(api, run),
+    pair: pairWith(api, run),
+  };
 }
 
 /**
@@ -73,6 +55,7 @@ export function register(api) {
       void handlers.pageLoaded(tab);
     }
   });
+  api.cookies.onChanged.addListener((change) => void handlers.cookieChanged(change));
   api.runtime.onMessageExternal.addListener((message, _sender, reply) => {
     handlers.pair(message).then(reply);
     return true; // the reply comes asynchronously

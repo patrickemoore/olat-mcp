@@ -43,14 +43,18 @@ test("clicking opens OLAT when signed out, and the setup page when unpaired", as
   assert.deepEqual(unpaired.opened, [SETUP_PAGE]);
 });
 
-test("OLAT pages reconnect, but not again right after a success", async () => {
+test("OLAT pages send each new session once", async () => {
   const urls = answer(204);
-  const handlers = extension(api(fakeChrome({ pairing: PAIRING, cookies: [COOKIE] })));
+  const cookies = [COOKIE];
+  const handlers = extension(api(fakeChrome({ pairing: PAIRING, cookies })));
   await handlers.pageLoaded(/** @type {any} */ ({ url: "https://example.test/" }));
   assert.equal(urls.length, 0);
   await handlers.pageLoaded(OLAT);
   await handlers.pageLoaded(OLAT);
   assert.equal(urls.length, 1);
+  cookies[0] = { ...COOKIE, value: "signed in again" };
+  await handlers.pageLoaded(OLAT);
+  assert.equal(urls.length, 2);
 });
 
 test("registered listeners react to clicks, page loads and the setup page", async () => {

@@ -16,9 +16,10 @@ if TYPE_CHECKING:
     from olat_mcp.client import SessionStore
 
 SIGN_IN_AGAIN = (
-    "The OLAT session has expired or was never stored. Run `olat-mcp login` on your computer "
-    "(add `--to` and your instance's URL for the cloud setup) and sign in with edu-ID, "
-    "then try again."
+    "The OLAT session has ended or was never stored. OLAT allows one sign-in at a time, so "
+    "signing in to OLAT anywhere else (another browser, a phone) ends it. Sign in to "
+    "lms.uzh.ch in the browser that has the olat-mcp extension, or run `olat-mcp login` on "
+    "your computer (add `--to` and your instance's URL for the cloud setup). Then try again."
 )
 
 

@@ -42,7 +42,7 @@ export function fakeChrome(state = {}) {
         set: async (/** @type {object} */ items) => Object.assign(stored, items),
       },
     },
-    cookies: { getAll: async () => state.cookies ?? [] },
+    cookies: { getAll: async () => state.cookies ?? [], onChanged: event() },
     action: action(shown),
     tabs: {
       onUpdated: event(),
