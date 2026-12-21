@@ -15,21 +15,21 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "fflate": "0.8.4",
-    "node-html-parser": "9.0.17",
-    "unpdf": "3.0.0",
+    "node-html-parser": "9.0.22",
+    "unpdf": "3.1.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
-    "@cloudflare/workers-types": "5.20261208.1",
+    "@biomejs/biome": "2.6.11",
+    "@cloudflare/workers-types": "5.20261217.1",
     "@types/node": "22.20.7",
     "@vitest/coverage-v8": "5.1.2",
     "esbuild": "0.28.2",
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "vitest": "5.1.2",
-    "wrangler": "4.172.1"
+    "wrangler": "4.176.0"
   },
   "cloudflare": {
     "bindings": {
@@ -39,6 +39,6 @@
     }
   },
   "optionalDependencies": {
-    "playwright-core": "1.65.2"
+    "playwright-core": "1.66.1"
   }
 }
